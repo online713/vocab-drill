@@ -60,7 +60,8 @@ button{font:inherit;cursor:pointer;touch-action:manipulation}
 .badges{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .bd{border:1px solid var(--line);border-radius:12px;padding:8px 4px;text-align:center;font-size:11px;color:var(--muted);opacity:.5;line-height:1.3}
 .bd.on{opacity:1;background:var(--gold-bg);border-color:var(--gold);color:var(--gold);font-weight:700}
-.bd .ic{display:block;line-height:0;margin-bottom:4px}.bd .pic{width:52px;height:52px;object-fit:cover;border-radius:12px;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.25)}.bd .rq{font-size:10px;font-weight:400;opacity:.8;margin-top:2px}
+.bd .ic{display:block;line-height:0;margin-bottom:4px}.bg{border-top:1px solid var(--line);padding:8px 0}.bg summary{cursor:pointer;font-weight:700;padding:6px 0}.bg .cnt{font-weight:400;color:var(--muted);font-size:12px;margin-left:6px}.bg .badges{margin-top:8px}
+.bd .pic{width:52px;height:52px;object-fit:cover;border-radius:12px;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.25)}.bd .rq{font-size:10px;font-weight:400;opacity:.8;margin-top:2px}
 label{font-size:14px;color:var(--muted)}
 input[type=date],select,input[type=text],textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;max-width:100%}
 textarea{width:100%;min-height:110px;font-family:ui-monospace,Menlo,monospace;font-size:13px}
@@ -157,9 +158,34 @@ var BASEXP={A:10,B:12,C:15,D:20,E:15};
 var LV={0:["A","B","E"],1:["A","B"],2:["B","C"],3:["C","D"],4:["D","E","B"],5:["C","D","E"]};
 /* 覚えた語数のはしご:弱いキャラから、強いキャラへ(名前だけ。画像は使わない。並びは直しやすいよう1行ずつ) */
 var LADDER=[
- [10,"伊地知潔高"],[25,"ハンネス"],[50,"コニー・スプリンガー"],[100,"サシャ・ブラウス"],[150,"虎杖悠仁"],[200,"ジャン・キルシュタイン"],
- [300,"釘崎野薔薇"],[400,"伏黒恵"],[500,"アルミン・アルレルト"],[650,"禪院真希"],[800,"ミカサ・アッカーマン"],[1000,"ライナー・ブラウン"],
- [1200,"乙骨憂太"],[1400,"リヴァイ・アッカーマン"],[1600,"エレン・イェーガー"],[1750,"夏油傑"],[1900,"両面宿儺"],[2000,"五条悟"]
+ [5,"ポックル"],
+ [10,"伊地知潔高"],
+ [20,"ハンネス"],
+ [30,"東山コベニ"],
+ [50,"コニー・スプリンガー"],
+ [75,"ズシ"],
+ [100,"サシャ・ブラウス"],
+ [150,"虎杖悠仁"],
+ [200,"ジャン・キルシュタイン"],
+ [250,"吉田ヒロフミ"],
+ [300,"釘崎野薔薇"],
+ [400,"レオリオ"],
+ [500,"伏黒恵"],
+ [600,"アルミン・アルレルト"],
+ [700,"早川アキ"],
+ [800,"ゴン・フリークス"],
+ [900,"禪院真希"],
+ [1000,"ミカサ・アッカーマン"],
+ [1100,"デンジ"],
+ [1200,"ライナー・ブラウン"],
+ [1300,"キルア・ゾルディック"],
+ [1400,"乙骨憂太"],
+ [1500,"リヴァイ・アッカーマン"],
+ [1600,"ヒソカ"],
+ [1700,"エレン・イェーガー"],
+ [1800,"マキマ"],
+ [1900,"両面宿儺"],
+ [2000,"五条悟"]
 ];
 function tierColor(i,n){var r=i/(n-1);return r<.25?"#a7794b":r<.5?"#8f9aae":r<.75?"#e0a21b":r<.9?"#8e5bd9":"#d6453d";}
 var USEIMG=true,IMGEXT=["png","jpg","webp"];
@@ -177,21 +203,59 @@ function emblem(name,color,on){
   var c=on?color:"#c9ccd6",t=on?name.charAt(0):"?";
   return '<svg viewBox="0 0 48 56" width="44" height="52" aria-hidden="true"><path d="M24 2 L44 10 V28 C44 42 34 51 24 54 C14 51 4 42 4 28 V10 Z" fill="'+c+'" stroke="#fff" stroke-width="2"/><path d="M24 7 L39 13 V28 C39 39 31 46 24 49 C17 46 9 39 9 28 V13 Z" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="1.5"/><text x="24" y="34" text-anchor="middle" font-size="22" font-weight="700" fill="#fff" font-family="sans-serif">'+t+'</text></svg>';
 }
+var BGROUPS=["語数のはしご", "連続日数", "連続正解", "ボス", "模擬テスト", "成長", "1日のがんばり", "ヒミツ"];
+function sg(k){return (S.stats&&S.stats[k])||0;}
+function mockN(){return Math.max(sg('mockN'),S.mocks.length);}
+function mockBest(){var m=sg('mockBest');S.mocks.forEach(function(x){if(x.total)m=Math.max(m,Math.round(x.score*100/x.total));});return m;}
+function mock100N(){var n=sg('mock100'),c=0;S.mocks.forEach(function(x){if(x.total&&x.score===x.total)c++;});return Math.max(n,c);}
 var BADGES=LADDER.map(function(L,i){
-  return ["m"+L[0],"🎖",L[1],function(){return stats().mastered>=L[0];},"覚えた語 "+L[0],tierColor(i,LADDER.length)];
+  return ["m"+L[0],"🎖",L[1],function(){return stats().mastered>=L[0];},"覚えた語 "+L[0],tierColor(i,LADDER.length),false,0];
 }).concat([
- ["first","🌱","エルヴィン・スミス",function(){return S.totalAnswered>=1;},"はじめて答える","#4a9a6a"],
- ["combo10","🔥","狗巻棘",function(){return S.stats.maxCombo>=10;},"10連続正解","#d9772b"],
- ["combo20","🔥","パンダ",function(){return S.stats.maxCombo>=20;},"20連続正解","#d9772b"],
- ["streak3","📅","ハンジ・ゾエ",function(){return streakNow()>=3;},"3日連続","#3d8fd6"],
- ["streak7","🗓","七海建人",function(){return streakNow()>=7;},"7日連続","#3d8fd6"],
- ["streak14","⭐","ペトラ・ラル",function(){return streakNow()>=14;},"14日連続","#3d8fd6"],
- ["streak30","🌟","九十九由基",function(){return streakNow()>=30;},"30日連続","#3d8fd6"],
- ["boss","⚔","東堂葵",function(){return S.stats.bossClears>=1;},"ボスをたおす","#b8402f"],
- ["perfect","💎","脹相",function(){return S.stats.bossPerfect>=1;},"ボス全問正解","#b8402f"],
- ["revenge","💪","アニ・レオンハート",function(){return S.stats.revenge>=1;},"苦手を克服","#7a5bd9"],
- ["mock","📝","ゲルガー",function(){return S.mocks.length>=1;},"模擬テストを受ける","#2f9aa5"],
- ["mock90","🏆","ケニー・アッカーマン",function(){return S.mocks.some(function(m){return m.score/m.total>=.9;});},"模擬テスト90%以上","#2f9aa5"]
+ ["first","🎖","エルヴィン・スミス",function(){return S.totalAnswered>=1;},"はじめて答える","#4a9a6a",false,5],
+ ["streak3","🎖","ハンジ・ゾエ",function(){return streakNow()>=3;},"3日連続","#3d8fd6",false,1],
+ ["streak7","🎖","七海建人",function(){return streakNow()>=7;},"7日連続","#3d8fd6",false,1],
+ ["streak14","🎖","ペトラ・ラル",function(){return streakNow()>=14;},"14日連続","#3d8fd6",false,1],
+ ["streak21","🎖","ビスケット・クルーガー",function(){return streakNow()>=21;},"21日連続","#3d8fd6",false,1],
+ ["streak30","🎖","九十九由基",function(){return streakNow()>=30;},"30日連続","#3d8fd6",false,1],
+ ["combo10","🎖","狗巻棘",function(){return S.stats.maxCombo>=10;},"10連続正解","#d9772b",false,2],
+ ["combo20","🎖","パンダ",function(){return S.stats.maxCombo>=20;},"20連続正解","#d9772b",false,2],
+ ["combo30","🎖","クラピカ",function(){return S.stats.maxCombo>=30;},"30連続正解","#d9772b",false,2],
+ ["combo50","🎖","ネテロ",function(){return S.stats.maxCombo>=50;},"50連続正解","#d9772b",false,2],
+ ["boss","🎖","東堂葵",function(){return S.stats.bossClears>=1;},"ボスをたおす","#b8402f",false,3],
+ ["boss5","🎖","岸辺",function(){return S.stats.bossClears>=5;},"ボス 5回","#b8402f",false,3],
+ ["boss10","🎖","クァンシ",function(){return S.stats.bossClears>=10;},"ボス 10回","#b8402f",false,3],
+ ["boss20","🎖","夏油傑",function(){return S.stats.bossClears>=20;},"ボス 20回","#b8402f",false,3],
+ ["perfect","🎖","脹相",function(){return S.stats.bossPerfect>=1;},"ボス全問正解","#b8402f",false,3],
+ ["perfect3","🎖","クロロ・ルシルフル",function(){return S.stats.bossPerfect>=3;},"ボス全問正解 3回","#b8402f",false,3],
+ ["perfect5","🎖","メルエム",function(){return S.stats.bossPerfect>=5;},"ボス全問正解 5回","#b8402f",false,3],
+ ["mock","🎖","ゲルガー",function(){return mockN()>=1;},"模擬テストを受ける","#2f9aa5",false,4],
+ ["mock5","🎖","ナナバ",function(){return mockN()>=5;},"模擬テスト 5回","#2f9aa5",false,4],
+ ["mock10","🎖","ダズ",function(){return mockN()>=10;},"模擬テスト 10回","#2f9aa5",false,4],
+ ["mock70","🎖","ハンゾー",function(){return mockBest()>=70;},"模擬テスト 70%以上","#2f9aa5",false,4],
+ ["mock80","🎖","ピクシス司令",function(){return mockBest()>=80;},"模擬テスト 80%以上","#2f9aa5",false,4],
+ ["mock90","🎖","ケニー・アッカーマン",function(){return mockBest()>=90;},"模擬テスト 90%以上","#2f9aa5",false,4],
+ ["mock100","🎖","禪院甚爾",function(){return mockBest()>=100;},"模擬テスト 100%","#2f9aa5",false,4],
+ ["revenge","🎖","アニ・レオンハート",function(){return S.stats.revenge>=1;},"苦手を克服","#4a9a6a",false,5],
+ ["revenge10","🎖","ベルトルト・フーバー",function(){return S.stats.revenge>=10;},"苦手を克服 10回","#4a9a6a",false,5],
+ ["revenge30","🎖","ピトー",function(){return S.stats.revenge>=30;},"苦手を克服 30回","#4a9a6a",false,5],
+ ["ans100","🎖","グンタ・シュルツ",function(){return S.totalAnswered>=100;},"累計 100問","#4a9a6a",false,5],
+ ["ans500","🎖","オルオ・ボザド",function(){return S.totalAnswered>=500;},"累計 500問","#4a9a6a",false,5],
+ ["ans1000","🎖","姫野",function(){return S.totalAnswered>=1000;},"累計 1000問","#4a9a6a",false,5],
+ ["ans3000","🎖","パワー",function(){return S.totalAnswered>=3000;},"累計 3000問","#4a9a6a",false,5],
+ ["lv5","🎖","ウボォーギン",function(){return lvOf(S.xp)>=5;},"レベル5","#4a9a6a",false,5],
+ ["lv10","🎖","ノブナガ",function(){return lvOf(S.xp)>=10;},"レベル10","#4a9a6a",false,5],
+ ["lv20","🎖","シルバ・ゾルディック",function(){return lvOf(S.xp)>=20;},"レベル20","#4a9a6a",false,5],
+ ["day60","🎖","秤金次",function(){return S.daily.newDone>=60;},"1日に60語を覚える","#7a5bd9",false,6],
+ ["day100q","🎖","猪野琢真",function(){return S.daily.answered>=100;},"1日に100問答える","#7a5bd9",false,6],
+ ["mission5","🎖","家入硝子",function(){return sg('bonusDays')>=5;},"ミッション全部達成 5日","#7a5bd9",false,6],
+ ["mission10","🎖","加茂憲紀",function(){return sg('bonusDays')>=10;},"ミッション全部達成 10日","#7a5bd9",false,6],
+ ["early","🎖","ビーム",function(){return sg('early')>0;},"朝7時前に学習","#7a5bd9",false,6],
+ ["night","🎖","レゼ",function(){return sg('night')>0;},"夜10時以降に学習","#7a5bd9",false,6],
+ ["duel3","🎖","ミケ・ザカリアス",function(){return false;},"姉妹ランキングで週に3項目以上リード","#7a5bd9",false,6],
+ ["hid_both","🎖","カイト",function(){return sg('early')>0&&sg('night')>0;},"ヒミツ","#444b5c",true,7],
+ ["hid_half","🎖","ジン・フリークス",function(){return Object.keys(S.badges).length>=Math.floor(BADGES.length/2);},"ヒミツ","#444b5c",true,7],
+ ["hid_mock","🎖","羂索",function(){return mock100N()>=2;},"ヒミツ","#444b5c",true,7],
+ ["hid_ans5000","🎖","ヒストリア・レイス",function(){return S.totalAnswered>=5000;},"ヒミツ","#444b5c",true,7]
 ]);
 
 /* ===== ユーティリティ ===== */
@@ -269,6 +333,7 @@ function famRank(){
     if(rows.length<1){box.innerHTML='<p class="note">今週の記録は、まだありません。</p>';return;}
     rows.forEach(function(o){o.rate=o.answered?Math.round(o.correct*100/o.answered):0;});
     var defs=[["learned","今週の学習語数","語"],["streak","連続日数","日"],["boss","ボス最高点","点"],["rate","正答率","%"]];
+    var meRow=null;rows.forEach(function(o){if(o.name===S.family.name)meRow=o;});
     // 自分を左に並べる
     rows.sort(function(x,y){return (x.name===S.family.name?0:1)-(y.name===S.family.name?0:1);});
     var n=rows.length,lead=rows.map(function(){return 0;}),h='';
@@ -288,6 +353,7 @@ function famRank(){
       h+='</div></div>';
     });
     h+='<p class="note">月曜はじまりの1週間。👑はその項目でリード。</p>';
+    (function(){var mi=-1;rows.forEach(function(o,i){if(o.name===S.family.name)mi=i;});if(mi>=0&&n>1&&lead[mi]>=3&&!S.badges.duel3){S.badges.duel3=today();save();h+='<div class="toast pop">新しいバッジ: 🎖 ミケ・ザカリアス</div>';}})();
     box.innerHTML=h;
   },function(){box.innerHTML='<p class="note">いまは通信できないようです。</p>';});
 }
@@ -386,9 +452,17 @@ function home(){
   h+='<div class="panel"><h2>姉妹ランキング</h2>';
   h+='<p class="note">あなた: <b>'+esc(S.family.name)+'</b></p><div id="rank"></div><div class="row" style="margin-top:8px"><button class="btn sub" id="famRefresh">更新</button><button class="btn sub" id="famEdit">なまえ・合言葉を変える</button></div>';
   h+='</div>';
-  h+='<div class="panel"><h2>バッジ</h2><div class="badges">';
-  BADGES.forEach(function(b){var on=!!S.badges[b[0]];h+='<div class="bd'+(on?' on':'')+'"><span class="ic">'+badgeIcon(b,on)+'</span>'+(on?esc(b[2]):'？？？')+'<div class="rq">'+esc(b[4])+'</div></div>';});
-  h+='</div></div>';
+  (function(){
+    var got=BADGES.filter(function(b){return !!S.badges[b[0]];}).length;
+    h+='<div class="panel"><h2>バッジ</h2><p class="note">取得 '+got+' / '+BADGES.length+'</p>';
+    BGROUPS.forEach(function(gn,gi){
+      var list=BADGES.filter(function(b){return b[7]===gi;}),n=list.filter(function(b){return !!S.badges[b[0]];}).length;
+      h+='<details class="bg"'+(gi===0?' open':'')+'><summary>'+esc(gn)+' <span class="cnt">'+n+' / '+list.length+'</span></summary><div class="badges">';
+      list.forEach(function(b){var on=!!S.badges[b[0]];h+='<div class="bd'+(on?' on':'')+'"><span class="ic">'+badgeIcon(b,on)+'</span>'+((on||!b[6])?(on?esc(b[2]):'？？？'):'？？？')+'<div class="rq">'+esc(b[4])+'</div></div>';});
+      h+='</div></details>';
+    });
+    h+='</div>';
+  })();
   h+='<div class="panel"><h2>ペース設定</h2><div class="grid2"><label for="exam">試験日</label><input type="date" id="exam" value="'+esc(S.settings.exam)+'"><label for="perDay">新しい語/日</label><select id="perDay">';
   ["auto","10","15","20","30","40","50","60"].forEach(function(v){h+='<option value="'+v+'"'+(S.settings.perDay===v?' selected':'')+'>'+(v==="auto"?"自動":v+"語")+'</option>';});
   h+='</select></div><p class="note" style="margin-top:8px">'+(daysLeft!==null?(daysLeft>=0?'試験まで あと '+daysLeft+' 日。':'試験日が過ぎています。')+'今日の新しい語は 1日 '+q.perDay+' 語のペースです。':'試験日を入れると、残りの日数から1日の語数を自動で決めます。現在は1日 '+q.perDay+' 語です。')+'</p></div>';
@@ -625,6 +699,7 @@ function record(it,ok,fmt){
   var x=it.word,w=x.w,t=today(),xp=0;
   rollDaily();touchStreak();
   S.totalAnswered++;S.daily.answered++;if(ok)S.daily.correct++;
+  (function(){var hr=new Date().getHours();if(hr>=4&&hr<7)S.stats.early=1;if(hr>=22||hr<4)S.stats.night=1;})();
   run.answered++;run.qi++;
   if(ok){
     run.combo++;if(run.combo>run.maxCombo)run.maxCombo=run.combo;if(run.combo>S.stats.maxCombo)S.stats.maxCombo=run.combo;
@@ -678,10 +753,10 @@ function finish(){
     var perfect=correctN===r.total;if(perfect)S.stats.bossPerfect++;
     xpExtra+=30+(perfect?30:0);msgs.push("ボス撃破! +30 XP"+(perfect?"(全問正解ボーナス +30 XP)":""));
   }
-  if(r.mode==="mock"){S.mocks.push({d:today(),score:correctN,total:r.total});if(S.mocks.length>30)S.mocks.shift();xpExtra+=correctN*2;}
+  if(r.mode==="mock"){S.stats.mockN=sg("mockN")+1;if(r.total){S.stats.mockBest=Math.max(sg("mockBest"),Math.round(correctN*100/r.total));if(correctN===r.total)S.stats.mock100=sg("mock100")+1;}S.mocks.push({d:today(),score:correctN,total:r.total});if(S.mocks.length>30)S.mocks.shift();xpExtra+=correctN*2;}
   S.xp+=xpExtra;
   var st=stats(),q=quota(),tgt=Math.min(q.perDay,S.daily.newDone+st.unseen);
-  if(!S.daily.bonus&&S.daily.newDone>=tgt&&st.due===0&&st.pending===0&&S.daily.boss){S.daily.bonus=true;S.xp+=50;msgs.push("🎉 今日のミッション全部達成! +50 XP");}
+  if(!S.daily.bonus&&S.daily.newDone>=tgt&&st.due===0&&st.pending===0&&S.daily.boss){S.daily.bonus=true;S.stats.bonusDays=sg("bonusDays")+1;S.xp+=50;msgs.push("🎉 今日のミッション全部達成! +50 XP");}
   run=r;checkBadges();run=null;
   save();famSend(false);
   lv1=lvOf(S.xp);

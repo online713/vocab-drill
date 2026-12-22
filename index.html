@@ -302,9 +302,16 @@ function startRun(){
   due=shuffle(due.slice(0,60));
   var q=quota(),fresh=unseen.slice(0,q.remaining);
   var arr=due.map(function(x){return {kind:"q",word:x,fresh:false};});
-  for(var k=fresh.length-1;k>=0;k--){
-    var pos=Math.floor((k+1)*arr.length/(fresh.length+1));
-    arr.splice(pos,0,{kind:"learn",word:fresh[k]},{kind:"q",word:fresh[k],fresh:true});
+  var groups=[];
+  for(var gi=0;gi<fresh.length;gi+=4)groups.push(fresh.slice(gi,gi+4));
+  var base=arr.length;
+  for(var k=groups.length-1;k>=0;k--){
+    var pos=Math.floor((k+1)*base/(groups.length+1)),blk=[];
+    groups[k].forEach(function(x){blk.push({kind:"learn",word:x});});
+    var qs=shuffle(groups[k]),lastL=groups[k][groups[k].length-1];
+    if(qs.length>1&&qs[0]===lastL){var sw=qs[0];qs[0]=qs[1];qs[1]=sw;}
+    qs.forEach(function(x){blk.push({kind:"q",word:x,fresh:true});});
+    Array.prototype.splice.apply(arr,[pos,0].concat(blk));
   }
   if(!arr.length)return;
   newRun("main",arr);
@@ -355,9 +362,10 @@ function addXP(n){S.xp+=n;run.xp+=n;save();}
 /* ===== 問題 ===== */
 function question(it){
   var x=it.word,c=S.cards[x.w],box=c?c.box:0;
-  var idx=it.boss||it.noSrs?Math.floor(Math.random()*2):((c&&c.n||0)%2);
+  var idx=it.boss||it.noSrs?Math.floor(Math.random()*2):(((c&&c.n||0)+1)%2);
   var se=x.s[idx];
   var fmt=it.fmt||(it.boss?pickBoss(x,se):pickFmt(x,box,se));
+  if(it.fresh&&!it.fmt&&x.s[0].e===x.s[1].e)fmt="B";
   run.lastFmt=fmt;
   var answered=false;
   var parts={A:fmtA,B:fmtB,C:fmtC,D:fmtD,E:fmtE}[fmt](x,se,box,function(ok,gave,extra){

@@ -211,7 +211,7 @@ function lvStart(l){return 40*(l-1)*(l-1);}
 /* ===== 保存 ===== */
 var S;
 function load(){
-  var base={settings:{exam:"2027-01-24",perDay:"auto"},cards:{},daily:{date:"",newDone:0,answered:0,correct:0,words:[],boss:false,bonus:false},
+  var base={settings:{exam:"2027-01-24",perDay:"60"},cards:{},daily:{date:"",newDone:0,answered:0,correct:0,words:[],boss:false,bonus:false},
     streak:{last:"",count:0,used:""},xp:0,badges:{},stats:{maxCombo:0,bossClears:0,bossPerfect:0,revenge:0},mocks:[],totalAnswered:0,
     family:{name:"",key:"",sent:""}};
   var r=null;
@@ -389,7 +389,7 @@ function home(){
   BADGES.forEach(function(b){var on=!!S.badges[b[0]];h+='<div class="bd'+(on?' on':'')+'"><span class="ic">'+badgeIcon(b,on)+'</span>'+(on?esc(b[2]):'？？？')+'<div class="rq">'+esc(b[4])+'</div></div>';});
   h+='</div></div>';
   h+='<div class="panel"><h2>ペース設定</h2><div class="grid2"><label for="exam">試験日</label><input type="date" id="exam" value="'+esc(S.settings.exam)+'"><label for="perDay">新しい語/日</label><select id="perDay">';
-  ["auto","10","15","20","30","40","50"].forEach(function(v){h+='<option value="'+v+'"'+(S.settings.perDay===v?' selected':'')+'>'+(v==="auto"?"自動":v+"語")+'</option>';});
+  ["auto","10","15","20","30","40","50","60"].forEach(function(v){h+='<option value="'+v+'"'+(S.settings.perDay===v?' selected':'')+'>'+(v==="auto"?"自動":v+"語")+'</option>';});
   h+='</select></div><p class="note" style="margin-top:8px">'+(daysLeft!==null?(daysLeft>=0?'試験まで あと '+daysLeft+' 日。':'試験日が過ぎています。')+'今日の新しい語は 1日 '+q.perDay+' 語のペースです。':'試験日を入れると、残りの日数から1日の語数を自動で決めます。現在は1日 '+q.perDay+' 語です。')+'</p></div>';
   if(st.weak.length){h+='<div class="panel"><h2>苦手な語(2回以上まちがえた語)</h2><div class="row">';st.weak.slice(0,20).forEach(function(x){h+='<span class="tag w eng">'+esc(x.w)+'</span>';});h+='</div></div>';}
   h+='<div class="row"><button class="btn sub" id="goBackup">進捗のバックアップ</button></div>';

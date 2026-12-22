@@ -182,15 +182,59 @@ function lvStart(l){return 40*(l-1)*(l-1);}
 var S;
 function load(){
   var base={settings:{exam:"2027-01-24",perDay:"auto"},cards:{},daily:{date:"",newDone:0,answered:0,correct:0,words:[],boss:false,bonus:false},
-    streak:{last:"",count:0,used:""},xp:0,badges:{},stats:{maxCombo:0,bossClears:0,bossPerfect:0,revenge:0},mocks:[],totalAnswered:0};
+    streak:{last:"",count:0,used:""},xp:0,badges:{},stats:{maxCombo:0,bossClears:0,bossPerfect:0,revenge:0},mocks:[],totalAnswered:0,
+    family:{name:"",key:"",sent:""}};
   var r=null;
   try{r=localStorage.getItem(KEY)||localStorage.getItem(OLDKEY);}catch(e){}
   if(r){try{var o=JSON.parse(r);for(var k in base){if(o[k]!==undefined)base[k]=o[k];}}catch(e){}}
   base.daily.words=base.daily.words||[];base.streak.used=base.streak.used||"";
+  base.family=base.family||{name:"",key:"",sent:""};
   S=base;
 }
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
 function rollDaily(){if(S.daily.date!==today()){S.daily={date:today(),newDone:0,answered:0,correct:0,words:[],boss:false,bonus:false};}}
+
+/* ===== 姉妹ランキング(成績を家族のスプレッドシートへ送る) ===== */
+var FAMILY_URL="https://script.google.com/macros/s/AKfycbyzj4MUDBlTQVp1tXIMlGAM9yQ0h53kVO6Qq-uV8kcZa6CWfa4pZEwT3oI8D900A-HqQA/exec";
+function famOn(){return !!(S.family&&S.family.name&&S.family.key);}
+function famPayload(){
+  rollDaily();var st=stats();
+  return {key:S.family.key,name:S.family.name,date:S.daily.date||today(),learned:S.daily.newDone,answered:S.daily.answered,correct:S.daily.correct,
+    streak:streakNow(),mastered:st.mastered,boss:S.daily.bossScore||0};
+}
+function famSend(force){
+  if(!famOn())return;
+  var p=famPayload(),sig=JSON.stringify([p.date,p.learned,p.answered,p.correct,p.streak,p.mastered,p.boss]);
+  if(!force&&S.family.sent===sig)return;
+  try{
+    fetch(FAMILY_URL,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(p)})
+      .then(function(){S.family.sent=sig;save();},function(){});
+  }catch(e){}
+}
+function famRank(){
+  var box=document.getElementById("rank");if(!box||!famOn())return;
+  box.innerHTML='<p class="note">ランキングを読み込み中…</p>';
+  fetch(FAMILY_URL+"?key="+encodeURIComponent(S.family.key)).then(function(r){return r.json();}).then(function(j){
+    if(!j||!j.ok){box.innerHTML='<p class="note">ランキングを読み込めませんでした(合言葉がちがうかも)。</p>';return;}
+    var rows=j.week||[];
+    if(rows.length<1){box.innerHTML='<p class="note">今週の記録は、まだありません。</p>';return;}
+    function best(k){var m=0;rows.forEach(function(o){if(o[k]>m)m=o[k];});return m;}
+    var defs=[["learned","今週の学習語数","語"],["streak","連続日数","日"],["boss","ボス最高点","点"]];
+    var h='<table><thead><tr><th></th>';
+    rows.forEach(function(o){h+='<th'+(o.name===S.family.name?' style="color:var(--accent)"':'')+'>'+esc(o.name)+'</th>';});
+    h+='</tr></thead><tbody>';
+    defs.forEach(function(d){
+      var b=best(d[0]);
+      h+='<tr><td>'+d[1]+'</td>';
+      rows.forEach(function(o){var win=b>0&&o[d[0]]===b&&rows.length>1;h+='<td>'+(win?'👑 ':'')+'<b>'+o[d[0]]+'</b>'+d[2]+'</td>';});
+      h+='</tr>';
+    });
+    h+='<tr><td>正答率</td>';
+    rows.forEach(function(o){h+='<td>'+(o.answered?Math.round(o.correct*100/o.answered)+'%':'-')+'</td>';});
+    h+='</tr></tbody></table><p class="note">月曜はじまりの1週間。👑はその項目のいちばん。</p>';
+    box.innerHTML='<div class="tablewrap">'+h+'</div>';
+  },function(){box.innerHTML='<p class="note">いまは通信できないようです。</p>';});
+}
 
 /* ===== 集計 ===== */
 function stats(){
@@ -280,6 +324,10 @@ function home(){
   if(S.mocks.length){var lm=S.mocks[S.mocks.length-1];h+='<p class="note">前回の模擬テスト: '+lm.score+' / '+lm.total+'('+lm.d.slice(5).replace("-","月")+'日)</p>';}
   h+='<div class="stats"><div class="stat"><b>'+st.mastered+'</b><span>覚えた</span></div><div class="stat"><b>'+st.learning+'</b><span>学習中</span></div><div class="stat"><b>'+st.unseen+'</b><span>未学習</span></div></div>';
   h+='<div class="panel"><div class="bar"><i class="m" style="width:'+(st.mastered/total*100)+'%"></i><i class="l" style="width:'+(st.learning/total*100)+'%"></i></div><div class="legend" style="margin-top:8px"><span>覚えた = 7日以上あけても思い出せた語</span><span>全 '+total+' 語</span></div></div>';
+  h+='<div class="panel"><h2>姉妹ランキング</h2>';
+  if(famOn()){h+='<div id="rank"></div><div class="row" style="margin-top:8px"><button class="btn sub" id="famRefresh">更新</button><button class="btn sub" id="famEdit">なまえ・合言葉を変える</button></div>';}
+  else{h+='<p class="note">ニックネームと合言葉を入れると、今日の成績が家族のスプレッドシートに送られて、姉妹で比べられます。送るのは語数・正答率・連続日数・ボス点だけです。</p><div class="grid2"><label for="famName">ニックネーム</label><input type="text" id="famName" maxlength="12" autocomplete="off"><label for="famKey">合言葉</label><input type="text" id="famKey" autocomplete="off" autocapitalize="off"></div><button class="btn" id="famSave" style="margin-top:8px">はじめる</button>';}
+  h+='</div>';
   h+='<div class="panel"><h2>バッジ</h2><div class="badges">';
   BADGES.forEach(function(b){var on=!!S.badges[b[0]];h+='<div class="bd'+(on?' on':'')+'"><span class="ic">'+(on?b[1]:'❔')+'</span>'+esc(b[2])+'</div>';});
   h+='</div></div>';
@@ -295,6 +343,17 @@ function home(){
   document.getElementById("mock").onclick=startMock;
   document.getElementById("goList").onclick=list;
   document.getElementById("goBackup").onclick=backup;
+  if(famOn()){
+    famSend(false);famRank();
+    document.getElementById("famRefresh").onclick=function(){famSend(true);setTimeout(famRank,1200);};
+    document.getElementById("famEdit").onclick=function(){if(confirm("なまえと合言葉を入れなおします。よろしいですか?")){S.family={name:"",key:"",sent:""};save();home();}};
+  }else{
+    document.getElementById("famSave").onclick=function(){
+      var n=document.getElementById("famName").value.trim(),k=document.getElementById("famKey").value.trim();
+      if(!n||!k){alert("ニックネームと合言葉の両方を入れてください。");return;}
+      S.family={name:n.slice(0,12),key:k,sent:""};save();famSend(true);setTimeout(home,800);
+    };
+  }
   document.getElementById("exam").onchange=function(e){S.settings.exam=e.target.value;save();home();};
   document.getElementById("perDay").onchange=function(e){S.settings.perDay=e.target.value;save();home();};
 }
@@ -519,7 +578,7 @@ function finish(){
   var h,xpExtra=0,lv1,msgs=[];
   var correctN=r.right,tot=r.mode==="main"?r.answered:r.total;
   if(r.mode==="boss"){
-    S.daily.boss=true;S.stats.bossClears++;
+    S.daily.boss=true;S.stats.bossClears++;S.daily.bossScore=Math.max(S.daily.bossScore||0,correctN);
     var perfect=correctN===r.total;if(perfect)S.stats.bossPerfect++;
     xpExtra+=30+(perfect?30:0);msgs.push("ボス撃破! +30 XP"+(perfect?"(全問正解ボーナス +30 XP)":""));
   }
@@ -528,7 +587,7 @@ function finish(){
   var st=stats(),q=quota(),tgt=Math.min(q.perDay,S.daily.newDone+st.unseen);
   if(!S.daily.bonus&&S.daily.newDone>=tgt&&st.due===0&&S.daily.boss){S.daily.bonus=true;S.xp+=50;msgs.push("🎉 今日のミッション全部達成! +50 XP");}
   run=r;checkBadges();run=null;
-  save();
+  save();famSend(false);
   lv1=lvOf(S.xp);
   var title=r.mode==="boss"?"ボスステージ結果":r.mode==="mock"?"模擬テスト結果":"今日の学習が終わりました";
   h='<div class="top"><h1>'+title+'</h1></div>';

@@ -1,0 +1,92 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" xml:lang="ja" lang="ja"><!-- InstanceBegin template="/Templates/is2nd.dwt" codeOutsideHTMLIsLocked="false" -->
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+<!-- InstanceBeginEditable name="doctitle" -->
+<title>キャラクター｜HUNTER×HUNTER｜日本テレビ</title>
+<!-- InstanceEndEditable -->
+<meta http-equiv="Content-Style-Type" content="text/css" />
+<meta http-equiv="Content-Script-Type" content="text/javascript" />
+<meta name="Description" content="日テレ「HUNTER×HUNTER」（毎週火曜深夜25：29〜放送）公式サイトです。" />
+<meta name="Keywords" content="HUNTER×HUNTER,冨樫義博,ハンターハンター,ジャンプ,マッドハウス,アニメ,日テレ" />
+<meta name="auther" content="日本テレビ" />
+<!-- OGP -->
+<meta property="og:title" content="HUNTER×HUNTER">
+<meta property="og:type" content="tv_show">
+<meta property="og:description" content="「HUNTER×HUNTER」日本テレビ系（一部地域除く）にて毎週火曜深夜25：29〜放送">
+<meta property="og:url" content="https://www.ntv.co.jp/hunterhunter/">
+<meta property="og:image" content="https://www.ntv.co.jp/hunterhunter/images/hunterhunter.gif">
+<meta property="og:site_name" content="日本テレビ">
+<meta property="fb:app_id" content="327091700663212" />
+<meta property="og:locale" content="ja_JP">
+<meta name="copyright" content="&copy; Nippon Television Network Corporation" />
+<link rel="stylesheet" type="text/css" media="screen, print, tty" href="../css/import.css" />
+<script type="text/javascript" src="../js/jquery.js" charset="utf-8"></script>
+<script type="text/javascript" src="../js/jquery.page-scroller.js" charset="utf-8"></script>
+<script type="text/javascript" src="/ad-navi/js_utf8/common.js"></script>
+<script language="JavaScript" type="text/javascript" src="/ad-navi/js_utf8/global_banner728.js"></script>
+<script type="text/javascript" src="../js/script.js" charset="utf-8"></script>
+
+<!--[if IE 6]> 
+<script type="text/javascript" src="../js/DD_belatedPNG.js"></script> 
+<script>
+	DD_belatedPNG.fix('img, .png_bg, #menu, .main, .bottom, .backnumber_btn');
+</script>
+<![endif]-->
+
+
+
+<!-- InstanceBeginEditable name="head" -->
+<link rel="stylesheet" type="text/css" media="screen, print, tty" href="../css/character.css" />
+<!-- InstanceEndEditable -->
+<!-- InstanceParam name="pagetop" type="boolean" value="true" -->
+
+<!-- InstanceParam name="body_id" type="text" value="character" -->
+
+
+</head>
+
+<body id="character" class="is2nd" >
+<div id="global_nav"><script language="JavaScript" type="text/javascript">navWrite();</script></div>
+
+<div id="wrapper"> 
+<div id="contents">
+<div id="sub">
+
+<p class="logo"><a href="../index.html"><img src="../images/logo.png" width="186" height="81" alt="HUNTER×HUNTER" /></a></p>
+<p class="oadate"><img src="../images/oadate.png" alt="日本テレビ系（一部地域除く）にて 毎週火曜深夜25:29〜放送！ （地域によって放送時間は異なります）" width="170" height="63" /></p>
+
+<!-- #BeginLibraryItem "/Library/menu.lbi" --><script language="JavaScript" src="../js/leftnavi.js" type="text/javascript"></script>
+<!-- #EndLibraryItem --></div>
+<div id="main">
+
+<div class="content">
+<!-- InstanceBeginEditable name="title" -->
+<h1><img src="images/title.png" alt="キャラクター" width="775" height="60" border="0" /></h1>
+<!-- InstanceEndEditable -->
+<div class="main">
+<!-- InstanceBeginEditable name="main" -->
+<div class="block">
+<div class="character_ichiran"><a href="index.html">キャラクター一覧へ</a></div>
+<h2><img src="images/h2_kaito.gif" alt="カイト" width="64" height="30" /></h2>
+<p>生物調査を専門とするハンター。ジンの弟子。<br />
+大型生物を得意としており、新種の発見も数多い。<br />
+駆け出しの頃ゴンと出会い、ゴンがハンター試験を受けるきっかけになった。</p>
+<p><img src="images/main_kaito.gif" width="675" height="450" /></p>
+</div>
+<!-- InstanceEndEditable -->
+</div>
+</div>
+<div class="bottom">
+<img src="../images/puzzle.png" width="69" height="95" /></div>
+
+</div>
+</div>
+<div id="footer">
+<p class="copy"></p>
+</div>
+</div>
+</div>
+</div>
+</body>
+<!-- InstanceEnd --></html>

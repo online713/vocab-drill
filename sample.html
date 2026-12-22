@@ -434,7 +434,15 @@ function step(){
   var it=run.queue[run.i];
   if(it.kind==="learn")return learnCard(it.word);
   question(it);
-  if(it.fresh&&!it.retry&&run.queue[run.i-1]&&run.queue[run.i-1].kind==="learn")addBack();
+  if(it.fresh&&!it.retry&&groupStart()>=0)addBack();
+}
+/* いまの問題が属する「新しい語」グループの、最初のカードの位置(なければ -1) */
+function groupStart(){
+  var q=run.queue,j=run.i-1;
+  while(j>=0&&q[j].kind==="q"&&(q[j].fresh||q[j].retry))j--;
+  if(j<0||q[j].kind!=="learn")return -1;
+  while(j>0&&q[j-1].kind==="learn")j--;
+  return j;
 }
 function header(){
   var lab=run.mode==="boss"?"⚔ ボス":run.mode==="mock"?"📝 模擬":"";
@@ -457,20 +465,30 @@ function learnCard(x){
   say(se.t);
   document.getElementById("say").onclick=function(){say(se.t);};
   var cur=run.queue[run.i];
-  document.getElementById("next").onclick=function(){if(!cur.xpd){cur.xpd=true;addXP(2);}run.i++;step();};
+  document.getElementById("next").onclick=function(){
+    if(!cur.xpd){cur.xpd=true;addXP(2);}
+    var nx=run.queue[run.i+1];
+    /* 見直しの途中なら、最後のカードのあとで、離れた問題に戻る */
+    if(run.resume!=null&&!(nx&&nx.kind==="learn")){run.i=run.resume;run.resume=null;}else run.i++;
+    step();
+  };
   document.getElementById("quit").onclick=quit;
   addBack();
 }
 /* 戻るボタン: 直前が「新しい語」カードなら、そこへ戻れる */
 function addBack(){
-  var p=run.queue[run.i-1];
-  if(!p||p.kind!=="learn")return;
   var q=document.getElementById("quit");if(!q)return;
-  var b=document.createElement("button");b.className="btn sub";b.id="goBack";b.textContent="← 前の語";
-  b.style.marginRight="6px";
-  var isQ=run.queue[run.i].kind==="q",j=run.i-1;
-  if(isQ){while(j>0&&run.queue[j-1].kind==="learn")j--;b.textContent="← 4語を見直す";}
-  b.onclick=function(){var f=document.getElementById("fb");if(f&&f.innerHTML.trim())return;document.onkeydown=null;if(window.speechSynthesis)speechSynthesis.cancel();run.i=j;step();};
+  var isQ=run.queue[run.i].kind==="q",j;
+  if(isQ){j=groupStart();if(j<0)return;}
+  else{var p=run.queue[run.i-1];if(!p||p.kind!=="learn")return;j=run.i-1;}
+  var b=document.createElement("button");b.className="btn sub";b.id="goBack";
+  b.textContent=isQ?"← 4語を見直す":"← 前の語";b.style.marginRight="6px";
+  b.onclick=function(){
+    var f=document.getElementById("fb");if(f&&f.innerHTML.trim())return;
+    document.onkeydown=null;if(window.speechSynthesis)speechSynthesis.cancel();
+    if(isQ)run.resume=run.i;
+    run.i=j;step();
+  };
   q.parentNode.insertBefore(b,q.nextSibling);
 }
 function addXP(n){S.xp+=n;run.xp+=n;save();}

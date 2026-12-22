@@ -376,7 +376,8 @@ function quota(){
   if(p!=="auto")q=parseInt(p,10);
   else if(S.settings.exam){var left=diffDays(today(),S.settings.exam)-3;q=Math.min(60,Math.max(10,Math.ceil(st.unseen/Math.max(1,left))));}
   else q=20;
-  return {perDay:q,remaining:Math.max(0,q-S.daily.newDone)};
+  q=Math.min(300,q);var tot=Math.min(300,q+(S.daily.extra||0));
+  return {perDay:q,total:tot,remaining:Math.max(0,tot-S.daily.newDone)};
 }
 function rankOf(m){var r=0;for(var i=0;i<RANKS.length;i++){if(m>=RANKS[i][0])r=i;}return r;}
 function ticketOk(){return !S.streak.used||diffDays(S.streak.used,today())>=7;}
@@ -443,7 +444,8 @@ function home(){
   h+='<div class="mis"><span class="chk'+(m3?' on':'')+'">'+(m3?'✓':'')+'</span><span>ボスステージをクリア</span></div>';
   h+='<p class="note" style="margin-top:6px">3つそろうと +50 XP'+(S.daily.bonus?'(今日はゲット済み)':'')+'</p></div>';
   h+='<div class="row"><button class="btn" id="learn" style="flex:1"'+(canLearn===0?' disabled':'')+'>'+(S.daily.newDone>0?'▶ つづきから覚える':'📖 覚える')+(canLearn?'(あと'+canLearn+'語)':'')+'</button><button class="btn" id="test" style="flex:1"'+(canTest===0?' disabled':'')+'>'+(S.daily.answered>0&&canTest?'▶ つづきからテスト':'✅ テスト')+(canTest?'(あと'+canTest+'語)':'')+'</button></div>';
-  h+='<p class="note">「覚える」は、新しい語のカードを見るだけです。テストは、覚えたあと、好きなタイミングで「テスト」を押してください。'+(st.pending?'いま、テスト待ちが '+st.pending+' 語あります。':'')+'</p>';
+  if(canLearn===0&&st.unseen>0&&q.total<300)h+='<button class="btn alt" id="more">＋もっと覚える(今日は'+q.total+'語 → '+Math.min(300,q.total+20)+'語まで)</button>';
+  h+='<p class="note">「覚える」は、新しい語のカードを見るだけです。1日の上限は300語です。テストは、覚えたあと、好きなタイミングで「テスト」を押してください。'+(st.pending?'いま、テスト待ちが '+st.pending+' 語あります。':'')+'</p>';
   h+='<div class="row"><button class="btn alt" id="boss" style="flex:1"'+(bossReady?'':' disabled')+'>⚔ ボスステージ</button><button class="btn alt" id="mock" style="flex:1"'+(Object.keys(S.cards).length>=10?'':' disabled')+'>📝 模擬テスト</button></div>';
   if(!bossReady&&!S.daily.boss)h+='<p class="note">ボスは、今日学んだ語が4語以上たまると挑戦できます。模擬テストは10語以上学ぶと使えます。</p>';
   if(S.mocks.length){var lm=S.mocks[S.mocks.length-1];h+='<p class="note">前回の模擬テスト: '+lm.score+' / '+lm.total+'('+lm.d.slice(5).replace("-","月")+'日)</p>';}
@@ -464,13 +466,13 @@ function home(){
     h+='</div>';
   })();
   h+='<div class="panel"><h2>ペース設定</h2><div class="grid2"><label for="exam">試験日</label><input type="date" id="exam" value="'+esc(S.settings.exam)+'"><label for="perDay">新しい語/日</label><select id="perDay">';
-  ["auto","10","15","20","30","40","50","60"].forEach(function(v){h+='<option value="'+v+'"'+(S.settings.perDay===v?' selected':'')+'>'+(v==="auto"?"自動":v+"語")+'</option>';});
+  ["auto","10","15","20","30","40","50","60","80","100","150","200","300"].forEach(function(v){h+='<option value="'+v+'"'+(S.settings.perDay===v?' selected':'')+'>'+(v==="auto"?"自動":v+"語")+'</option>';});
   h+='</select></div><p class="note" style="margin-top:8px">'+(daysLeft!==null?(daysLeft>=0?'試験まで あと '+daysLeft+' 日。':'試験日が過ぎています。')+'今日の新しい語は 1日 '+q.perDay+' 語のペースです。':'試験日を入れると、残りの日数から1日の語数を自動で決めます。現在は1日 '+q.perDay+' 語です。')+'</p></div>';
   if(st.weak.length){h+='<div class="panel"><h2>苦手な語(2回以上まちがえた語)</h2><div class="row">';st.weak.slice(0,20).forEach(function(x){h+='<span class="tag w eng">'+esc(x.w)+'</span>';});h+='</div></div>';}
   h+='<div class="row"><button class="btn sub" id="goBackup">進捗のバックアップ</button></div>';
   h+='<p class="note">進捗はこの端末のこのブラウザに保存されます。ホーム画面のアイコンから開く場合と、Safariで開く場合では保存場所が別になるので、どちらか一方だけを使い続けてください。</p>';
   app.innerHTML=h;
-  document.getElementById("learn").onclick=startLearn;document.getElementById("test").onclick=startTest;
+  document.getElementById("learn").onclick=startLearn;var mb=document.getElementById("more");if(mb)mb.onclick=function(){S.daily.extra=Math.min(300-q.perDay,(S.daily.extra||0)+20);save();startLearn();};document.getElementById("test").onclick=startTest;
   document.getElementById("boss").onclick=startBoss;
   document.getElementById("mock").onclick=startMock;
   document.getElementById("goList").onclick=list;

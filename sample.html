@@ -364,7 +364,7 @@ function home(){
   h+='<div class="mis"><span class="chk'+(m2?' on':'')+'">'+(m2?'✓':'')+'</span><span>テストをぜんぶ終える(復習 '+st.due+' 語 + テスト待ち '+st.pending+' 語)</span></div>';
   h+='<div class="mis"><span class="chk'+(m3?' on':'')+'">'+(m3?'✓':'')+'</span><span>ボスステージをクリア</span></div>';
   h+='<p class="note" style="margin-top:6px">3つそろうと +50 XP'+(S.daily.bonus?'(今日はゲット済み)':'')+'</p></div>';
-  h+='<div class="row"><button class="btn" id="learn" style="flex:1"'+(canLearn===0?' disabled':'')+'>📖 覚える'+(canLearn?'('+canLearn+'語)':'')+'</button><button class="btn" id="test" style="flex:1"'+(canTest===0?' disabled':'')+'>✅ テスト'+(canTest?'('+canTest+'語)':'')+'</button></div>';
+  h+='<div class="row"><button class="btn" id="learn" style="flex:1"'+(canLearn===0?' disabled':'')+'>'+(S.daily.newDone>0?'▶ つづきから覚える':'📖 覚える')+(canLearn?'(あと'+canLearn+'語)':'')+'</button><button class="btn" id="test" style="flex:1"'+(canTest===0?' disabled':'')+'>'+(S.daily.answered>0&&canTest?'▶ つづきからテスト':'✅ テスト')+(canTest?'(あと'+canTest+'語)':'')+'</button></div>';
   h+='<p class="note">「覚える」は、新しい語のカードを見るだけです。テストは、覚えたあと、好きなタイミングで「テスト」を押してください。'+(st.pending?'いま、テスト待ちが '+st.pending+' 語あります。':'')+'</p>';
   h+='<div class="row"><button class="btn alt" id="boss" style="flex:1"'+(bossReady?'':' disabled')+'>⚔ ボスステージ</button><button class="btn alt" id="mock" style="flex:1"'+(Object.keys(S.cards).length>=10?'':' disabled')+'>📝 模擬テスト</button></div>';
   if(!bossReady&&!S.daily.boss)h+='<p class="note">ボスは、今日学んだ語が4語以上たまると挑戦できます。模擬テストは10語以上学ぶと使えます。</p>';

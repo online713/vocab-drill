@@ -154,7 +154,7 @@ var KEY="eiken-pre1-v2",OLDKEY="eiken-pre1-v1";
 var INTERVALS=[0,1,3,7,14,30];
 var RANKS=[[0,"はじめの一歩"],[30,"英検ビギナー"],[100,"語彙トレーナー"],[200,"文脈マスター"],[350,"準1級ルーキー"],[500,"準1級チャレンジャー"],[700,"準1級エキスパート"],[900,"準1級ヒーロー"]];
 var BASEXP={A:10,B:12,C:15,D:20,E:15};
-var LV={0:["A"],1:["A","B"],2:["B","C"],3:["C","D"],4:["D","E","B"],5:["C","D","E"]};
+var LV={0:["A","B","E"],1:["A","B"],2:["B","C"],3:["C","D"],4:["D","E","B"],5:["C","D","E"]};
 /* 覚えた語数のはしご:弱いキャラから、強いキャラへ(名前だけ。画像は使わない。並びは直しやすいよう1行ずつ) */
 var LADDER=[
  [10,"伊地知潔高"],[25,"ハンネス"],[50,"コニー・スプリンガー"],[100,"サシャ・ブラウス"],[150,"虎杖悠仁"],[200,"ジャン・キルシュタイン"],
@@ -427,7 +427,7 @@ function startRun(){
     var pos=Math.floor((k+1)*base/(groups.length+1)),blk=[];
     groups[k].forEach(function(x){blk.push({kind:"learn",word:x});});
     var qs=shuffle(groups[k]),lastL=groups[k][groups[k].length-1];
-    if(qs.length>1&&qs[0]===lastL){var sw=qs[0];qs[0]=qs[1];qs[1]=sw;}
+    if(qs.length>1&&qs[0]===lastL){qs.shift();qs.splice(1+Math.floor(Math.random()*qs.length),0,lastL);}
     qs.forEach(function(x){blk.push({kind:"q",word:x,fresh:true});});
     Array.prototype.splice.apply(arr,[pos,0].concat(blk));
   }

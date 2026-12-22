@@ -202,12 +202,12 @@ var S;
 function load(){
   var base={settings:{exam:"2027-01-24",perDay:"60"},cards:{},daily:{date:"",newDone:0,answered:0,correct:0,words:[],boss:false,bonus:false},
     streak:{last:"",count:0,used:""},xp:0,badges:{},stats:{maxCombo:0,bossClears:0,bossPerfect:0,revenge:0},mocks:[],totalAnswered:0,
-    family:{name:"",key:"",sent:""}};
+    family:{name:"",key:"",sent:""},seen:{}};
   var r=null;
   try{r=localStorage.getItem(KEY)||localStorage.getItem(OLDKEY);}catch(e){}
   if(r){try{var o=JSON.parse(r);for(var k in base){if(o[k]!==undefined)base[k]=o[k];}}catch(e){}}
   base.daily.words=base.daily.words||[];base.streak.used=base.streak.used||"";
-  base.family=base.family||{name:"",key:"",sent:""};
+  base.family=base.family||{name:"",key:"",sent:""};base.seen=base.seen||{};
   if(!(base.family.name&&base.family.key)){var fc=famCache();if(fc.name&&fc.key)base.family={name:fc.name,key:fc.key,sent:""};}
   S=base;
 }
@@ -283,15 +283,15 @@ function famRank(){
 
 /* ===== 集計 ===== */
 function stats(){
-  var m=0,l=0,n=0,due=0,weak=[];
+  var m=0,l=0,n=0,due=0,weak=[],pend=[];
   WORDS.forEach(function(x){
     var c=S.cards[x.w];
-    if(!c){n++;return;}
+    if(!c){if(S.seen&&S.seen[x.w])pend.push(x);else n++;return;}
     if(c.box>=4)m++;else l++;
     if(c.due<=today())due++;
     if(c.wrong>=2&&c.box<4)weak.push(x);
   });
-  return {mastered:m,learning:l,unseen:n,due:due,weak:weak};
+  return {mastered:m,learning:l,unseen:n,due:due,weak:weak,pending:pend.length,pendList:pend};
 }
 function quota(){
   rollDaily();
@@ -347,8 +347,8 @@ function home(){
   var ri=rankOf(st.mastered),rk=RANKS[ri],nx=RANKS[ri+1];
   var daysLeft=S.settings.exam?diffDays(today(),S.settings.exam):null;
   var tgt=Math.min(q.perDay,S.daily.newDone+st.unseen);
-  var m1=S.daily.newDone>=tgt,m2=st.due===0&&(S.daily.answered>0||st.due===0),m3=S.daily.boss;
-  var todo=st.due+Math.min(q.remaining,st.unseen);
+  var m1=S.daily.newDone>=tgt,m2=st.due===0&&st.pending===0,m3=S.daily.boss;
+  var canLearn=Math.min(q.remaining,st.unseen),canTest=st.due+st.pending;
   var bossReady=!S.daily.boss&&S.daily.words.length>=4;
   var h='<div class="top"><h1>準1級 例文ドリル<small style="font-size:12px;color:#c07a00"> お試し版</small></h1><button class="btn sub" id="goList">単語一覧</button></div>';
   if(pending.length){h+='<div class="toast pop">新しいバッジ: '+esc(pending.join(" / "))+'</div>';pending=[];save();}
@@ -360,11 +360,12 @@ function home(){
   if(nx)h+='<p class="note">次の称号「'+esc(nx[1])+'」まで あと '+(nx[0]-st.mastered)+' 語覚える</p>';
   h+='</div>';
   h+='<div class="panel"><h2>今日のミッション</h2>';
-  h+='<div class="mis"><span class="chk'+(m1?' on':'')+'">'+(m1?'✓':'')+'</span><span>新しい語を '+tgt+' 語(いま '+S.daily.newDone+')</span></div>';
-  h+='<div class="mis"><span class="chk'+(m2?' on':'')+'">'+(m2?'✓':'')+'</span><span>復習をぜんぶ終える(のこり '+st.due+' 語)</span></div>';
+  h+='<div class="mis"><span class="chk'+(m1?' on':'')+'">'+(m1?'✓':'')+'</span><span>新しい語を '+tgt+' 語 覚える(いま '+S.daily.newDone+')</span></div>';
+  h+='<div class="mis"><span class="chk'+(m2?' on':'')+'">'+(m2?'✓':'')+'</span><span>テストをぜんぶ終える(復習 '+st.due+' 語 + テスト待ち '+st.pending+' 語)</span></div>';
   h+='<div class="mis"><span class="chk'+(m3?' on':'')+'">'+(m3?'✓':'')+'</span><span>ボスステージをクリア</span></div>';
   h+='<p class="note" style="margin-top:6px">3つそろうと +50 XP'+(S.daily.bonus?'(今日はゲット済み)':'')+'</p></div>';
-  h+='<button class="btn" id="start"'+(todo===0?' disabled':'')+'>'+(todo===0?'今日の学習は完了':'今日の学習をはじめる')+'</button>';
+  h+='<div class="row"><button class="btn" id="learn" style="flex:1"'+(canLearn===0?' disabled':'')+'>📖 覚える'+(canLearn?'('+canLearn+'語)':'')+'</button><button class="btn" id="test" style="flex:1"'+(canTest===0?' disabled':'')+'>✅ テスト'+(canTest?'('+canTest+'語)':'')+'</button></div>';
+  h+='<p class="note">「覚える」は、新しい語のカードを見るだけです。テストは、覚えたあと、好きなタイミングで「テスト」を押してください。'+(st.pending?'いま、テスト待ちが '+st.pending+' 語あります。':'')+'</p>';
   h+='<div class="row"><button class="btn alt" id="boss" style="flex:1"'+(bossReady?'':' disabled')+'>⚔ ボスステージ</button><button class="btn alt" id="mock" style="flex:1"'+(Object.keys(S.cards).length>=10?'':' disabled')+'>📝 模擬テスト</button></div>';
   if(!bossReady&&!S.daily.boss)h+='<p class="note">ボスは、今日学んだ語が4語以上たまると挑戦できます。模擬テストは10語以上学ぶと使えます。</p>';
   if(S.mocks.length){var lm=S.mocks[S.mocks.length-1];h+='<p class="note">前回の模擬テスト: '+lm.score+' / '+lm.total+'('+lm.d.slice(5).replace("-","月")+'日)</p>';}
@@ -381,7 +382,7 @@ function home(){
   h+='<div class="row"><button class="btn sub" id="goBackup">進捗のバックアップ</button></div>';
   h+='<p class="note">進捗はこの端末のこのブラウザに保存されます。ホーム画面のアイコンから開く場合と、Safariで開く場合では保存場所が別になるので、どちらか一方だけを使い続けてください。</p>';
   app.innerHTML=h;
-  document.getElementById("start").onclick=startRun;
+  document.getElementById("learn").onclick=startLearn;document.getElementById("test").onclick=startTest;
   document.getElementById("boss").onclick=startBoss;
   document.getElementById("mock").onclick=startMock;
   document.getElementById("goList").onclick=list;
@@ -392,30 +393,25 @@ function home(){
 
 /* ===== 学習の開始 ===== */
 function newRun(mode,queue){
-  run={mode:mode,queue:queue,i:0,qi:0,total:queue.filter(function(z){return z.kind==="q";}).length,right:0,missed:[],retried:{},combo:0,maxCombo:0,xp:0,lv0:lvOf(S.xp),newBadges:[],lastFmt:"",ticket:false,answered:0};
+  run={mode:mode,queue:queue,i:0,qi:0,total:queue.filter(function(z){return z.kind==="q"||mode==="learn";}).length,right:0,missed:[],retried:{},combo:0,maxCombo:0,xp:0,lv0:lvOf(S.xp),newBadges:[],lastFmt:"",ticket:false,answered:0};
   step();
 }
-function startRun(){
+function startLearn(){
   rollDaily();
-  var due=[],unseen=[];
-  WORDS.forEach(function(x){var c=S.cards[x.w];if(!c)unseen.push(x);else if(c.due<=today())due.push(x);});
+  var unseen=WORDS.filter(function(x){return !S.cards[x.w]&&!S.seen[x.w];});
+  var fresh=unseen.slice(0,quota().remaining);
+  if(!fresh.length)return;
+  newRun("learn",fresh.map(function(x){return {kind:"learn",word:x};}));
+}
+function startTest(){
+  rollDaily();
+  var due=[];
+  WORDS.forEach(function(x){var c=S.cards[x.w];if(c&&c.due<=today())due.push(x);});
   due.sort(function(a,b){return S.cards[a.w].due<S.cards[b.w].due?-1:1;});
-  due=shuffle(due.slice(0,60));
-  var q=quota(),fresh=unseen.slice(0,q.remaining);
-  var arr=due.map(function(x){return {kind:"q",word:x,fresh:false};});
-  var groups=[];
-  for(var gi=0;gi<fresh.length;gi+=4)groups.push(fresh.slice(gi,gi+4));
-  var base=arr.length;
-  for(var k=groups.length-1;k>=0;k--){
-    var pos=Math.floor((k+1)*base/(groups.length+1)),blk=[];
-    groups[k].forEach(function(x){blk.push({kind:"learn",word:x});});
-    var qs=shuffle(groups[k]),lastL=groups[k][groups[k].length-1];
-    if(qs.length>1&&qs[0]===lastL){qs.shift();qs.splice(1+Math.floor(Math.random()*qs.length),0,lastL);}
-    qs.forEach(function(x){blk.push({kind:"q",word:x,fresh:true});});
-    Array.prototype.splice.apply(arr,[pos,0].concat(blk));
-  }
+  var arr=due.slice(0,60).map(function(x){return {kind:"q",word:x,fresh:false};});
+  stats().pendList.forEach(function(x){arr.push({kind:"q",word:x,fresh:false,seen:true});});
   if(!arr.length)return;
-  newRun("main",arr);
+  newRun("main",shuffle(arr));
 }
 function startBoss(){
   rollDaily();
@@ -446,6 +442,7 @@ function groupStart(){
 }
 function header(){
   var lab=run.mode==="boss"?"⚔ ボス":run.mode==="mock"?"📝 模擬":"";
+  if(run.mode==="learn")return '<div class="top"><button class="btn sub" id="quit">やめる</button><span class="progress">📖 覚える '+Math.min(run.i+1,run.total)+' / '+run.total+'</span></div><div class="bar"><i class="l" style="width:'+(run.i/run.total*100)+'%"></i></div>';
   return '<div class="top"><button class="btn sub" id="quit">やめる</button><span class="progress">'+lab+' '+Math.min(run.qi+1,run.total)+' / '+run.total+(run.combo>=2?' <span class="combo">COMBO ×'+run.combo+'</span>':'')+' ・ +'+run.xp+' XP</span></div>'+
     '<div class="bar"><i class="l" style="width:'+(run.qi/run.total*100)+'%"></i></div>';
 }
@@ -460,13 +457,13 @@ function learnCard(x){
   if(se.j)h+='<div class="ja">'+esc(se.j)+'</div>';
   h+='<div><span class="word">'+esc(x.w)+'</span><span class="pos">'+esc(x.pos)+'</span></div><div class="big-ja">'+esc(x.ja)+'</div>';
   h+='<div class="row"><button class="say" id="say">🔊 文を聞く</button></div></div>';
-  h+='<button class="btn" id="next">テストする</button><p class="note">声に出して1回読んでから進むと、定着しやすくなります。</p>';
+  h+='<button class="btn" id="next">つぎへ</button><p class="note">声に出して1回読んでから進むと、定着しやすくなります。テストは、あとで好きなときに行えます。</p>';
   app.innerHTML=h;
   say(se.t);
   document.getElementById("say").onclick=function(){say(se.t);};
   var cur=run.queue[run.i];
   document.getElementById("next").onclick=function(){
-    if(!cur.xpd){cur.xpd=true;addXP(2);}
+    if(!cur.xpd){cur.xpd=true;if(run.mode==="learn"&&!S.seen[x.w]){S.seen[x.w]=today();S.daily.newDone++;}addXP(2);}
     var nx=run.queue[run.i+1];
     /* 見直しの途中なら、最後のカードのあとで、離れた問題に戻る */
     if(run.resume!=null&&!(nx&&nx.kind==="learn")){run.i=run.resume;run.resume=null;}else run.i++;
@@ -499,15 +496,16 @@ function question(it){
   var idx=it.boss||it.noSrs?Math.floor(Math.random()*2):(((c&&c.n||0)+1)%2);
   var se=x.s[idx];
   var fmt=it.fmt||(it.boss?pickBoss(x,se):pickFmt(x,box,se));
-  if(it.fresh&&!it.fmt&&x.s[0].e===x.s[1].e)fmt="B";
+  if((it.fresh||it.seen)&&!it.fmt&&x.s[0].e===x.s[1].e)fmt="B";
   run.lastFmt=fmt;
   var answered=false;
-  var parts={A:fmtA,B:fmtB,C:fmtC,D:fmtD,E:fmtE}[fmt](x,se,box,function(ok,gave,extra){
+  var parts={A:fmtA,B:fmtB,C:fmtC,D:fmtD,E:fmtE}[fmt](x,se,box,function(ok,gave,extra,picked){
     if(answered)return;answered=true;document.onkeydown=null;
     var gain=record(it,ok&&!gave,fmt);
     var f=document.getElementById("fb");
     var cls=gave?"gv":ok?"ok":"ng",msg=gave?"答えを見て覚えよう":ok?"正解!":"おしい!";
     var h='<div class="fb '+cls+' pop"><span>'+msg+(extra?' → <span class="eng">'+esc(extra)+'</span>':'')+'</span><span>'+(gain?'+'+gain+' XP':'')+'</span></div>';
+    if(picked)h+='<div class="panel" style="margin-top:8px;border-color:#e3a5a5"><div class="note">あなたが選んだ答え</div><div><span class="eng" style="font-weight:700">'+esc(picked.w)+'</span> ＝ '+esc(picked.ja)+'</div></div>';
     h+='<div class="panel stack" style="margin-top:8px"><div><span class="word" style="font-size:28px">'+esc(x.w)+'</span><span class="pos">'+esc(x.pos)+'</span>'+(x.no?' <span class="tag">No.'+x.no+'</span>':'')+'</div><div class="big-ja" style="font-size:19px">'+esc(x.ja)+'</div>';
     h+='<div class="sent" style="font-size:18px">'+markHtml(se.e)+'</div>'+(se.j?'<div class="ja">'+esc(se.j)+'</div>':'')+'<div class="row"><button class="say" id="say">🔊 文を聞く</button></div></div>';
     h+='<div style="height:8px"></div><button class="btn" id="next">次へ</button>';
@@ -544,7 +542,7 @@ function wireChoices(q,done){
   function pick(i){
     btns.forEach(function(b,j){b.disabled=true;if(j===q.answer)b.classList.add("ok");else if(j===i)b.classList.add("ng");});
     var g=document.getElementById("giveup");if(g)g.style.display="none";
-    done(i===q.answer,i===-1);
+    done(i===q.answer,i===-1,undefined,(i>=0&&i!==q.answer)?q.opts[i]:null);
   }
   Array.prototype.forEach.call(btns,function(b){b.onclick=function(){pick(parseInt(b.getAttribute("data-i"),10));};});
   document.getElementById("giveup").onclick=function(){pick(-1);};
@@ -625,6 +623,7 @@ function record(it,ok,fmt){
     c.due=due;c.n=(c.n||0)+1;
     S.cards[w]=c;
     if(it.fresh)S.daily.newDone++;
+    if(it.seen&&S.seen)delete S.seen[w];
     if(S.daily.words.indexOf(w)<0)S.daily.words.push(w);
     if(ok)run.right++;
     else{run.missed.push(x);run.total++;run.queue.splice(Math.min(run.i+5,run.queue.length),0,{kind:"q",word:x,fresh:false,retry:true,noSrs:true});}
@@ -641,6 +640,21 @@ function finish(){
   document.onkeydown=null;
   var r=run;run=null;
   var h,xpExtra=0,lv1,msgs=[];
+  if(r.mode==="learn"){
+    save();
+    var st0=stats(),q0=quota(),n0=r.queue.filter(function(z){return z.kind==="learn";}).length;
+    var hh='<div class="top"><h1>覚えました</h1></div><div class="toast pop">📖 '+n0+' 語のカードを見ました(+'+r.xp+' XP)</div>';
+    hh+='<div class="panel"><p style="margin:0">テスト待ち: <b>'+st0.pending+' 語</b>。少し時間をあけてから「テスト」を押すと、思い出す力がつきます。</p></div>';
+    hh+='<button class="btn" id="goTest"'+(st0.due+st0.pending?'':' disabled')+'>✅ いまテストする</button>';
+    var more=Math.min(q0.remaining,st0.unseen);
+    if(more)hh+='<button class="btn alt" id="goMore">📖 続けて覚える(あと '+more+' 語)</button>';
+    hh+='<button class="btn sub" id="back">ホームに戻る</button>';
+    app.innerHTML=hh;
+    document.getElementById("goTest").onclick=startTest;
+    var gm=document.getElementById("goMore");if(gm)gm.onclick=startLearn;
+    document.getElementById("back").onclick=home;
+    return;
+  }
   var correctN=r.right,tot=r.mode==="main"?r.answered:r.total;
   if(r.mode==="boss"){
     S.daily.boss=true;S.stats.bossClears++;S.daily.bossScore=Math.max(S.daily.bossScore||0,correctN);
@@ -650,9 +664,9 @@ function finish(){
   if(r.mode==="mock"){S.mocks.push({d:today(),score:correctN,total:r.total});if(S.mocks.length>30)S.mocks.shift();xpExtra+=correctN*2;}
   S.xp+=xpExtra;
   var st=stats(),q=quota(),tgt=Math.min(q.perDay,S.daily.newDone+st.unseen);
-  if(!S.daily.bonus&&S.daily.newDone>=tgt&&st.due===0&&S.daily.boss){S.daily.bonus=true;S.xp+=50;msgs.push("🎉 今日のミッション全部達成! +50 XP");}
+  if(!S.daily.bonus&&S.daily.newDone>=tgt&&st.due===0&&st.pending===0&&S.daily.boss){S.daily.bonus=true;S.xp+=50;msgs.push("🎉 今日のミッション全部達成! +50 XP");}
   run=r;checkBadges();run=null;
-  save();
+  save();famSend(false);
   lv1=lvOf(S.xp);
   var title=r.mode==="boss"?"ボスステージ結果":r.mode==="mock"?"模擬テスト結果":"今日の学習が終わりました";
   h='<div class="top"><h1>'+title+'</h1></div>';
@@ -685,7 +699,7 @@ function list(){
     var q=document.getElementById("q").value.trim().toLowerCase(),out="";
     WORDS.forEach(function(x){
       if(q&&x.w.toLowerCase().indexOf(q)<0&&x.ja.indexOf(q)<0&&String(x.no)!==q)return;
-      var c=S.cards[x.w],tag=!c?'<span class="tag">未学習</span>':c.box>=4?'<span class="tag m">覚えた</span>':c.wrong>=2?'<span class="tag w">苦手</span>':'<span class="tag l">学習中</span>';
+      var c=S.cards[x.w],tag=!c?(S.seen&&S.seen[x.w]?'<span class="tag l">テスト待ち</span>':'<span class="tag">未学習</span>'):c.box>=4?'<span class="tag m">覚えた</span>':c.wrong>=2?'<span class="tag w">苦手</span>':'<span class="tag l">学習中</span>';
       out+='<tr><td>'+(x.no||"")+'</td><td class="eng"><b>'+esc(x.w)+'</b><div class="note">'+esc(x.s[0].t)+'</div></td><td>'+esc(x.ja)+'</td><td>'+tag+'</td></tr>';
     });
     document.getElementById("rows").innerHTML=out;

@@ -436,7 +436,9 @@ function addBack(){
   var q=document.getElementById("quit");if(!q)return;
   var b=document.createElement("button");b.className="btn sub";b.id="goBack";b.textContent="← 前の語";
   b.style.marginRight="6px";
-  b.onclick=function(){var f=document.getElementById("fb");if(f&&f.innerHTML.trim())return;document.onkeydown=null;if(window.speechSynthesis)speechSynthesis.cancel();run.i--;step();};
+  var isQ=run.queue[run.i].kind==="q",j=run.i-1;
+  if(isQ){while(j>0&&run.queue[j-1].kind==="learn")j--;b.textContent="← 4語を見直す";}
+  b.onclick=function(){var f=document.getElementById("fb");if(f&&f.innerHTML.trim())return;document.onkeydown=null;if(window.speechSynthesis)speechSynthesis.cancel();run.i=j;step();};
   q.parentNode.insertBefore(b,q.nextSibling);
 }
 function addXP(n){S.xp+=n;run.xp+=n;save();}

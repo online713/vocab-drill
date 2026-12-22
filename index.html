@@ -402,6 +402,7 @@ function step(){
   var it=run.queue[run.i];
   if(it.kind==="learn")return learnCard(it.word);
   question(it);
+  if(it.fresh&&!it.retry&&run.queue[run.i-1]&&run.queue[run.i-1].kind==="learn")addBack();
 }
 function header(){
   var lab=run.mode==="boss"?"⚔ ボス":run.mode==="mock"?"📝 模擬":"";
@@ -423,8 +424,20 @@ function learnCard(x){
   app.innerHTML=h;
   say(se.t);
   document.getElementById("say").onclick=function(){say(se.t);};
-  document.getElementById("next").onclick=function(){addXP(2);run.i++;step();};
+  var cur=run.queue[run.i];
+  document.getElementById("next").onclick=function(){if(!cur.xpd){cur.xpd=true;addXP(2);}run.i++;step();};
   document.getElementById("quit").onclick=quit;
+  addBack();
+}
+/* 戻るボタン: 直前が「新しい語」カードなら、そこへ戻れる */
+function addBack(){
+  var p=run.queue[run.i-1];
+  if(!p||p.kind!=="learn")return;
+  var q=document.getElementById("quit");if(!q)return;
+  var b=document.createElement("button");b.className="btn sub";b.id="goBack";b.textContent="← 前の語";
+  b.style.marginRight="6px";
+  b.onclick=function(){var f=document.getElementById("fb");if(f&&f.innerHTML.trim())return;document.onkeydown=null;if(window.speechSynthesis)speechSynthesis.cancel();run.i--;step();};
+  q.parentNode.insertBefore(b,q.nextSibling);
 }
 function addXP(n){S.xp+=n;run.xp+=n;save();}
 

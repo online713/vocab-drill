@@ -111,6 +111,11 @@ input[type=search]{font:inherit;font-size:16px;color:var(--ink);background:var(-
 <script src="words2b.js"></script>
 <script src="words3a.js"></script>
 <script src="words3b.js"></script>
+<script src="words4a.js"></script>
+<script src="words4b.js"></script>
+<script src="words4c.js"></script>
+<script src="words5a.js"></script>
+<script src="words5b.js"></script>
 <script>
 /* ===== 語彙の読み込み: 出る単番号|単語|品詞|意味|例文1|訳1|例文2|訳2 (番号なしは旧形式 単語|品詞|意味|例文) ===== */
 var MAP={},ORDER=0;
@@ -236,7 +241,8 @@ function makeOpts(x){
 }
 function canE(se){var n=se.t.split(" ").length;return !!se.j&&n>=4&&n<=14;}
 function pickFmt(x,box,se){
-  var list=LV[Math.max(0,Math.min(5,box))].filter(function(f){return f!=="E"||canE(se);});
+  var ph=/\s/.test(se.f);
+  var list=LV[Math.max(0,Math.min(5,box))].filter(function(f){return (f!=="E"||canE(se))&&!(ph&&(f==="C"||f==="D"));});
   if(!list.length)list=["A"];
   if(run&&run.lastFmt&&list.length>1)list=list.filter(function(f){return f!==run.lastFmt;});
   return list[Math.floor(Math.random()*list.length)];
@@ -392,7 +398,7 @@ function question(it){
   document.getElementById("quit").onclick=quit;
   parts.after();
 }
-function pickBoss(x,se){var l=["B","C","D","E"].filter(function(f){return f!=="E"||canE(se);});return l[Math.floor(Math.random()*l.length)];}
+function pickBoss(x,se){var ph=/\s/.test(se.f),l=["B","C","D","E"].filter(function(f){return (f!=="E"||canE(se))&&!(ph&&(f==="C"||f==="D"));});return l[Math.floor(Math.random()*l.length)];}
 function giveupBtn(){return '<button class="btn sub" id="giveup" style="align-self:flex-start">わからない</button>';}
 
 function fmtA(x,se,box,done){

@@ -59,7 +59,7 @@ button{font:inherit;cursor:pointer;touch-action:manipulation}
 .badges{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .bd{border:1px solid var(--line);border-radius:12px;padding:8px 4px;text-align:center;font-size:11px;color:var(--muted);opacity:.5;line-height:1.3}
 .bd.on{opacity:1;background:var(--gold-bg);border-color:var(--gold);color:var(--gold);font-weight:700}
-.bd .ic{display:block;line-height:0;margin-bottom:4px}.bd .rq{font-size:10px;font-weight:400;opacity:.8;margin-top:2px}
+.bd .ic{display:block;line-height:0;margin-bottom:4px}.bd .pic{width:52px;height:52px;object-fit:cover;border-radius:12px;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.25)}.bd .rq{font-size:10px;font-weight:400;opacity:.8;margin-top:2px}
 label{font-size:14px;color:var(--muted)}
 input[type=date],select,input[type=text],textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;max-width:100%}
 textarea{width:100%;min-height:110px;font-family:ui-monospace,Menlo,monospace;font-size:13px}
@@ -151,6 +151,17 @@ var LADDER=[
  [1200,"乙骨憂太"],[1400,"リヴァイ・アッカーマン"],[1600,"エレン・イェーガー"],[1750,"夏油傑"],[1900,"両面宿儺"],[2000,"五条悟"]
 ];
 function tierColor(i,n){var r=i/(n-1);return r<.25?"#a7794b":r<.5?"#8f9aae":r<.75?"#e0a21b":r<.9?"#8e5bd9":"#d6453d";}
+var USEIMG=false,IMGEXT=["png","jpg","webp"];
+/* img フォルダに「キャラ名.png」があれば、盾の代わりに表示する(なければ盾のまま) */
+function imgNext(el){
+  var i=+el.getAttribute("data-i")+1;
+  if(i<IMGEXT.length){el.setAttribute("data-i",i);el.src="img/"+encodeURIComponent(el.getAttribute("data-n"))+"."+IMGEXT[i];}
+  else{var w=document.createElement("span");w.innerHTML=emblem(el.getAttribute("data-n"),el.getAttribute("data-c"),true);el.parentNode.replaceChild(w.firstChild,el);}
+}
+function badgeIcon(b,on){
+  if(!on||!USEIMG)return emblem(b[2],b[5],on);
+  return '<img class="pic" data-i="0" data-n="'+esc(b[2])+'" data-c="'+b[5]+'" src="img/'+encodeURIComponent(b[2])+'.png" alt="" onerror="imgNext(this)">';
+}
 function emblem(name,color,on){
   var c=on?color:"#c9ccd6",t=on?name.charAt(0):"?";
   return '<svg viewBox="0 0 48 56" width="44" height="52" aria-hidden="true"><path d="M24 2 L44 10 V28 C44 42 34 51 24 54 C14 51 4 42 4 28 V10 Z" fill="'+c+'" stroke="#fff" stroke-width="2"/><path d="M24 7 L39 13 V28 C39 39 31 46 24 49 C17 46 9 39 9 28 V13 Z" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="1.5"/><text x="24" y="34" text-anchor="middle" font-size="22" font-weight="700" fill="#fff" font-family="sans-serif">'+t+'</text></svg>';
@@ -360,7 +371,7 @@ function home(){
   h+='<div class="stats"><div class="stat"><b>'+st.mastered+'</b><span>覚えた</span></div><div class="stat"><b>'+st.learning+'</b><span>学習中</span></div><div class="stat"><b>'+st.unseen+'</b><span>未学習</span></div></div>';
   h+='<div class="panel"><div class="bar"><i class="m" style="width:'+(st.mastered/total*100)+'%"></i><i class="l" style="width:'+(st.learning/total*100)+'%"></i></div><div class="legend" style="margin-top:8px"><span>覚えた = 7日以上あけても思い出せた語</span><span>全 '+total+' 語</span></div></div>';
   h+='<div class="panel"><h2>バッジ</h2><div class="badges">';
-  BADGES.forEach(function(b){var on=!!S.badges[b[0]];h+='<div class="bd'+(on?' on':'')+'"><span class="ic">'+emblem(b[2],b[5],on)+'</span>'+(on?esc(b[2]):'？？？')+'<div class="rq">'+esc(b[4])+'</div></div>';});
+  BADGES.forEach(function(b){var on=!!S.badges[b[0]];h+='<div class="bd'+(on?' on':'')+'"><span class="ic">'+badgeIcon(b,on)+'</span>'+(on?esc(b[2]):'？？？')+'<div class="rq">'+esc(b[4])+'</div></div>';});
   h+='</div></div>';
   h+='<div class="panel"><h2>ペース設定</h2><div class="grid2"><label for="exam">試験日</label><input type="date" id="exam" value="'+esc(S.settings.exam)+'"><label for="perDay">新しい語/日</label><select id="perDay">';
   ["auto","10","15","20","30","40","50"].forEach(function(v){h+='<option value="'+v+'"'+(S.settings.perDay===v?' selected':'')+'>'+(v==="auto"?"自動":v+"語")+'</option>';});

@@ -97,6 +97,11 @@ table{width:100%;border-collapse:collapse;font-size:14px}
 th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
 th{color:var(--muted);font-weight:500}
 .tablewrap{overflow-x:auto}
+.vs{display:grid;gap:8px}.vsc{text-align:center;padding:10px 6px;border-radius:12px;background:#f1f1f5}.vsc.me{background:#fdf3d8}
+.vsn{font-weight:700;font-size:15px}.vsw{font-size:26px;font-weight:800}.vsw small{font-size:11px;font-weight:500;color:#667;margin-left:2px}
+.vsb{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 6px;border-radius:12px;background:#f6f6f9}.vsb.win{background:#fdf3d8}
+.vsv{font-size:22px;font-weight:800}.vsv small{font-size:11px;font-weight:500;color:#667;margin-left:2px}
+.vbar{width:34px;height:64px;background:#e3e3ea;border-radius:8px;display:flex;align-items:flex-end;overflow:hidden}.vbar i{display:block;width:100%;background:#7c8cf0;border-radius:8px 8px 0 0}.vsb.win .vbar i{background:#e0a21b}
 .rk{margin:8px 0}.rkt{font-weight:700;font-size:13px;color:#667;margin-bottom:2px}
 .rkr{display:grid;grid-template-columns:70px 1fr auto;gap:8px;padding:6px 8px;border-radius:8px;align-items:center}
 .rkr.me{background:#fdf3d8}
@@ -242,18 +247,25 @@ function famRank(){
     if(rows.length<1){box.innerHTML='<p class="note">今週の記録は、まだありません。</p>';return;}
     rows.forEach(function(o){o.rate=o.answered?Math.round(o.correct*100/o.answered):0;});
     var defs=[["learned","今週の学習語数","語"],["streak","連続日数","日"],["boss","ボス最高点","点"],["rate","正答率","%"]];
-    var medal=["🥇","🥈","🥉"],h='';
+    // 自分を左に並べる
+    rows.sort(function(x,y){return (x.name===S.family.name?0:1)-(y.name===S.family.name?0:1);});
+    var n=rows.length,lead=rows.map(function(){return 0;}),h='';
+    defs.forEach(function(d){var mx=0;rows.forEach(function(o){if(o[d[0]]>mx)mx=o[d[0]];});d.mx=mx;
+      rows.forEach(function(o,i){if(mx>0&&o[d[0]]===mx&&n>1)lead[i]++;});});
+    // 見出し(名前の並び)
+    h+='<div class="vs" style="grid-template-columns:repeat('+n+',1fr)">';
+    rows.forEach(function(o,i){h+='<div class="vsc'+(o.name===S.family.name?' me':'')+'"><div class="vsn">'+esc(o.name)+'</div><div class="vsw">'+lead[i]+'<small>/'+defs.length+' 項目リード</small></div></div>';});
+    h+='</div>';
+    // 項目ごと:バーで比べる
     defs.forEach(function(d){
-      var s=rows.slice().sort(function(a,b){return b[d[0]]-a[d[0]];}),rank=0,prev=null;
-      h+='<div class="rk"><div class="rkt">'+d[1]+'</div>';
-      s.forEach(function(o,i){
-        if(o[d[0]]!==prev){rank=i+1;prev=o[d[0]];}
-        var me=o.name===S.family.name;
-        h+='<div class="rkr'+(me?' me':'')+'"><span>'+(medal[rank-1]||'')+' '+rank+'位</span><span>'+esc(o.name)+'</span><b>'+o[d[0]]+d[2]+'</b></div>';
+      h+='<div class="rk"><div class="rkt">'+d[1]+'</div><div class="vs" style="grid-template-columns:repeat('+n+',1fr)">';
+      rows.forEach(function(o){
+        var v=o[d[0]],win=d.mx>0&&v===d.mx&&n>1,w=d.mx?Math.round(v*100/d.mx):0;
+        h+='<div class="vsb'+(win?' win':'')+'"><div class="vsv">'+(win?'👑 ':'')+v+'<small>'+d[2]+'</small></div><div class="vbar"><i style="height:'+Math.max(w,4)+'%"></i></div></div>';
       });
-      h+='</div>';
+      h+='</div></div>';
     });
-    h+='<p class="note">月曜はじまりの1週間。項目ごとの順位です。</p>';
+    h+='<p class="note">月曜はじまりの1週間。👑はその項目でリード。</p>';
     box.innerHTML=h;
   },function(){box.innerHTML='<p class="note">いまは通信できないようです。</p>';});
 }

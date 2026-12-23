@@ -318,12 +318,12 @@ function famPayload(){
     streak:streakNow(),mastered:st.mastered,boss:S.daily.bossScore||0,
     badges:Object.keys(S.badges).map(function(k){return k+":"+S.badges[k];}).join(","),
     prog:WORDS.map(function(x){var c=S.cards[x.w];if(!c)return (S.seen&&S.seen[x.w])?"1":"0";if(c.box>=4)return "3";return c.wrong>=2?"4":"2";}).join(""),
-    hrs:(S.stats.hrs&&S.stats.hrs.length===24)?S.stats.hrs.join(","):""};
+    hrs:(S.stats.hrs&&S.stats.hrs.length===24)?S.stats.hrs.join(","):"",late:S.daily.late||0,early:S.daily.early||0};
 }
 function hsh(t){var h=0;for(var i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))|0;return h;}
 function famSend(force){
   if(!famOn())return;
-  var p=famPayload(),sig=JSON.stringify([p.date,p.learned,p.answered,p.correct,p.streak,p.mastered,p.boss,hsh(p.badges),hsh(p.prog),hsh(p.hrs)]);
+  var p=famPayload(),sig=JSON.stringify([p.date,p.learned,p.answered,p.correct,p.streak,p.mastered,p.boss,hsh(p.badges),hsh(p.prog),hsh(p.hrs),p.late,p.early]);
   if(!force&&S.family.sent===sig)return;
   try{
     fetch(FAMILY_URL,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(p)})
@@ -360,7 +360,18 @@ function rankInto(box,key,me,pre){
       });
       h+='</div></div>';
     });
-    h+='<p class="note">月曜はじまりの1週間。👑はその項目でリード。</p>';
+    (function(){
+      var late=0,early=0;rows.forEach(function(o){if(o.late>late)late=o.late;if(o.early&&(!early||o.early<early))early=o.early;});
+      function clk(m){m=m%1440;var hh=Math.floor(m/60),mm=m%60;return hh+":"+(mm<10?"0":"")+mm;}
+      h+='<div class="rk"><div class="rkt">あそび部門</div>';
+      [["🦉 夜ふかし大賞(いちばん遅い時刻)","late",late,function(o){return o.late>0&&o.late===late;}],["🐦 早起き大賞(いちばん早い時刻)","early",early,function(o){return o.early>0&&o.early===early;}]].forEach(function(g){
+        h+='<div class="rkt" style="margin-top:6px;font-weight:600">'+g[0]+'</div><div class="vs" style="grid-template-columns:repeat('+n+',1fr)">';
+        rows.forEach(function(o){var v=o[g[1]],win=g[3](o)&&n>1;h+='<div class="vsb'+(win?' win':'')+'"><div class="vsv">'+(win?'👑 ':'')+(v?clk(v):'—')+'</div></div>';});
+        h+='</div>';
+      });
+      h+='</div>';
+    })();
+    h+='<p class="note">月曜はじまりの1週間。👑はその項目でリード。あそび部門は、リード数に入りません。</p>';
     (function(){if(!me)return;var mi=-1;rows.forEach(function(o,i){if(o.name===me)mi=i;});if(mi>=0&&n>1&&lead[mi]>=3&&!S.badges.duel3){S.badges.duel3=today();save();BADGES.forEach(function(b){if(b[0]==='duel3')badgePop(b);});h+='<div class="toast pop">新しいバッジ: 🎖 ミケ・ザカリアス</div>';}})();
     if(!me&&j.today&&j.today.length){
       h+='<div class="rk"><div class="rkt">きょう(いまの分)</div><div class="vs" style="grid-template-columns:repeat('+j.today.length+',1fr)">';
@@ -814,7 +825,7 @@ function record(it,ok,fmt){
   var x=it.word,w=x.w,t=today(),xp=0;
   rollDaily();touchStreak();
   S.totalAnswered++;S.daily.answered++;if(ok)S.daily.correct++;
-  (function(){var hr=new Date().getHours();if(hr>=4&&hr<7)S.stats.early=1;if(hr>=22||hr<4)S.stats.night=1;if(!S.stats.hrs||S.stats.hrs.length!==24){S.stats.hrs=[];for(var q=0;q<24;q++)S.stats.hrs.push(0);}S.stats.hrs[hr]++;})();
+  (function(){var hr=new Date().getHours();if(hr>=4&&hr<7)S.stats.early=1;if(hr>=22||hr<4)S.stats.night=1;if(!S.stats.hrs||S.stats.hrs.length!==24){S.stats.hrs=[];for(var q=0;q<24;q++)S.stats.hrs.push(0);}S.stats.hrs[hr]++;var mn=hr*60+new Date().getMinutes();if(hr>=4&&hr<12&&(!S.daily.early||mn<S.daily.early))S.daily.early=mn;var lt=hr>=20?mn:(hr<4?mn+1440:0);if(lt&&lt>(S.daily.late||0))S.daily.late=lt;})();
   run.answered++;run.qi++;
   if(ok){
     run.combo++;if(run.combo>run.maxCombo)run.maxCombo=run.combo;if(run.combo>S.stats.maxCombo)S.stats.maxCombo=run.combo;

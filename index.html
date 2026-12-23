@@ -60,7 +60,14 @@ button{font:inherit;cursor:pointer;touch-action:manipulation}
 .badges{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .bd{border:1px solid var(--line);border-radius:12px;padding:8px 4px;text-align:center;font-size:11px;color:var(--muted);opacity:.5;line-height:1.3}
 .bd.on{opacity:1;background:var(--gold-bg);border-color:var(--gold);color:var(--gold);font-weight:700}
-.bd .ic{display:block;line-height:0;margin-bottom:4px}.bg{border-top:1px solid var(--line);padding:8px 0}.bg summary{cursor:pointer;font-weight:700;padding:6px 0}.bg .cnt{font-weight:400;color:var(--muted);font-size:12px;margin-left:6px}.bg .badges{margin-top:8px}
+.bd .ic{display:block;line-height:0;margin-bottom:4px}.calh{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}.calh .btn{padding:4px 12px}.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}.cw{text-align:center;font-size:11px;color:var(--muted)}.cd{border:1px solid var(--line);border-radius:6px;min-height:46px;padding:2px 3px;font-size:11px;display:flex;flex-direction:column}.cd .n{color:var(--muted)}.cd.tdy{border-color:var(--accent);border-width:2px}.cd .mk{display:flex;gap:2px;flex-wrap:wrap;font-size:15px;line-height:1.2}
+.tabs{display:flex;gap:6px;margin:6px 0 10px}.tabs .btn{flex:1;padding:8px 4px}.tabs .btn.on{background:var(--accent);color:var(--accent-ink)}
+.lg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;margin-bottom:8px}.lg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px}
+.wb{display:grid;grid-template-columns:70px 1fr 34px;gap:8px;align-items:center;padding:5px 0;cursor:pointer;font-size:13px}.wbar{display:flex;height:14px;border-radius:7px;overflow:hidden;background:#c9ccd6}.wbar i{display:block;height:100%}.wn{text-align:right;color:var(--muted);font-size:12px}
+.chips{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0 8px}.wc{border:2px solid;border-radius:8px;padding:1px 6px;font-size:12px}.wc small{color:var(--muted)}
+.dayc{display:flex;gap:3px;align-items:flex-end;overflow-x:auto;padding:4px 0}.dc{display:flex;flex-direction:column;align-items:center;min-width:34px;font-size:11px}.db{display:flex;align-items:flex-end;height:70px;width:18px;background:#e3e3ea;border-radius:5px;overflow:hidden}.db i{display:block;width:100%;background:#7c8cf0}.dv{color:var(--muted)}.dn{font-weight:700}.dd{color:var(--muted)}
+.hrs{display:flex;gap:2px;align-items:flex-end}.hc{flex:1;display:flex;flex-direction:column;align-items:center}.hb{display:flex;align-items:flex-end;height:60px;width:100%;background:#e3e3ea;border-radius:3px;overflow:hidden}.hb i{display:block;width:100%;background:#4a9a6a}.hn{font-size:10px;color:var(--muted);height:12px}
+.bg{border-top:1px solid var(--line);padding:8px 0}.bg summary{cursor:pointer;font-weight:700;padding:6px 0}.bg .cnt{font-weight:400;color:var(--muted);font-size:12px;margin-left:6px}.bg .badges{margin-top:8px}
 .bd .pic{width:52px;height:52px;object-fit:cover;border-radius:12px;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.25)}.bd .rq{font-size:10px;font-weight:400;opacity:.8;margin-top:2px}
 label{font-size:14px;color:var(--muted)}
 input[type=date],select,input[type=text],textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;max-width:100%}
@@ -299,7 +306,7 @@ function famRemember(n,k){try{localStorage.setItem(FAMKEY,JSON.stringify({name:n
 function famSetup(canCancel){
   var c=famCache(),pn=(S.family&&S.family.name)||c.name||"",pk=(S.family&&S.family.key)||c.key||"";
   var h='<div class="top"><h1>準1級 例文ドリル</h1></div><div class="panel stack"><h2>はじめに</h2>';
-  h+='<p class="note">姉妹でくらべるため、ニックネームと合言葉を入れてください(前回の入力は、この端末に残ります)。送るのは語数・正答率・連続日数・ボス点だけです。</p>';
+  h+='<p class="note">姉妹でくらべるため、ニックネームと合言葉を入れてください(前回の入力は、この端末に残ります)。送るのは、語数・正答率・連続日数・ボス点・取ったバッジ・単語ごとの進み具合・学習した時間帯です(親が見られます)。</p>';
   h+='<div class="grid2"><label for="famName">ニックネーム</label><input type="text" id="famName" maxlength="12" autocomplete="off" value="'+esc(pn)+'"><label for="famKey">合言葉</label><input type="text" id="famKey" autocomplete="off" autocapitalize="off" value="'+esc(pk)+'"></div>';
   h+='<button class="btn" id="famSave">'+(canCancel?'保存する':'はじめる')+'</button>'+(canCancel?'<button class="btn sub" id="famCancel">やめる</button>':'')+'</div>';
   app.innerHTML=h;
@@ -313,11 +320,15 @@ function famSetup(canCancel){
 function famPayload(){
   rollDaily();var st=stats();
   return {key:S.family.key,name:S.family.name,date:S.daily.date||today(),learned:S.daily.newDone,answered:S.daily.answered,correct:S.daily.correct,
-    streak:streakNow(),mastered:st.mastered,boss:S.daily.bossScore||0};
+    streak:streakNow(),mastered:st.mastered,boss:S.daily.bossScore||0,
+    badges:Object.keys(S.badges).map(function(k){return k+":"+S.badges[k];}).join(","),
+    prog:WORDS.map(function(x){var c=S.cards[x.w];if(!c)return (S.seen&&S.seen[x.w])?"1":"0";if(c.box>=4)return "3";return c.wrong>=2?"4":"2";}).join(""),
+    hrs:(S.stats.hrs&&S.stats.hrs.length===24)?S.stats.hrs.join(","):""};
 }
+function hsh(t){var h=0;for(var i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))|0;return h;}
 function famSend(force){
   if(!famOn())return;
-  var p=famPayload(),sig=JSON.stringify([p.date,p.learned,p.answered,p.correct,p.streak,p.mastered,p.boss]);
+  var p=famPayload(),sig=JSON.stringify([p.date,p.learned,p.answered,p.correct,p.streak,p.mastered,p.boss,hsh(p.badges),hsh(p.prog),hsh(p.hrs)]);
   if(!force&&S.family.sent===sig)return;
   try{
     fetch(FAMILY_URL,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(p)})
@@ -328,9 +339,9 @@ function famRank(){
   var box=document.getElementById("rank");if(!box||!famOn())return;
   rankInto(box,S.family.key,S.family.name);
 }
-function rankInto(box,key,me){
+function rankInto(box,key,me,pre){
   box.innerHTML='<p class="note">ランキングを読み込み中…</p>';
-  fetch(FAMILY_URL+"?key="+encodeURIComponent(key)).then(function(r){return r.json();}).then(function(j){
+  (pre?Promise.resolve(pre):fetch(FAMILY_URL+"?key="+encodeURIComponent(key)).then(function(r){return r.json();})).then(function(j){
     if(!j||!j.ok){box.innerHTML='<p class="note">ランキングを読み込めませんでした(合言葉がちがうかも)。</p>';return;}
     var rows=j.week||[];
     if(rows.length<1){box.innerHTML='<p class="note">今週の記録は、まだありません。</p>';return;}
@@ -367,10 +378,98 @@ function rankInto(box,key,me){
 var VIEWKEY=(location.hash.match(/^#view=([A-Za-z0-9_-]+)/)||[])[1]||"";
 function viewMode(){
   document.title="見守りビュー";
-  var h='<div class="top"><h1>見守りビュー</h1></div><div class="panel"><h2>姉妹ランキング</h2><div id="vrank"></div><p class="note">見るだけの画面です。成績は送られず、2人の画面にも出ません。</p><div class="row"><button class="btn sub" id="vref">更新</button></div></div>';
-  app.innerHTML=h;
-  function go(){rankInto(document.getElementById("vrank"),VIEWKEY,"");}
-  document.getElementById("vref").onclick=go;go();
+  var D=null,tab="rank",openBlk={},calM=0;
+  app.innerHTML='<div class="top"><h1>見守りビュー</h1></div><div class="tabs" id="vtabs"></div><div id="vbody"><p class="note">読み込み中…</p></div><div class="row"><button class="btn sub" id="vref">更新</button></div><p class="note" style="text-align:center">見るだけの画面です。成績は送られず、2人の画面にも出ません。</p>';
+  var TABS=[["rank","ランキング"],["badge","バッジ"],["word","単語"],["when","いつ"]];
+  function tabs(){var h="";TABS.forEach(function(t){h+='<button class="btn sub'+(tab===t[0]?' on':'')+'" data-t="'+t[0]+'">'+t[1]+'</button>';});
+    var el=document.getElementById("vtabs");el.innerHTML=h;
+    [].forEach.call(el.querySelectorAll("button"),function(b){b.onclick=function(){tab=b.getAttribute("data-t");tabs();show();};});}
+  function names(){var n=[];(D.week||[]).forEach(function(o){n.push(o.name);});(D.detail||[]).forEach(function(o){if(n.indexOf(o.name)<0)n.push(o.name);});return n;}
+  function det(n){var r=null;(D.detail||[]).forEach(function(o){if(o.name===n)r=o;});return r;}
+  function show(){
+    var box=document.getElementById("vbody");
+    if(!D||!D.ok){box.innerHTML='<p class="note">読み込めませんでした。</p>';return;}
+    if(tab==="rank"){box.innerHTML='<div class="panel"><h2>姉妹ランキング</h2><div id="vrank"></div></div>';rankInto(document.getElementById("vrank"),VIEWKEY,"",D);return;}
+    var h=tab==="when"?vCal():"";
+    names().forEach(function(n){
+      var d=det(n);
+      h+='<div class="panel"><h2>'+esc(n)+'</h2>';
+      if(tab==="badge")h+=vBadges(d);
+      else if(tab==="word")h+=vWords(n,d);
+      else h+=vWhen(n,d);
+      h+='</div>';
+    });
+    box.innerHTML=h||'<p class="note">まだ記録がありません。</p>';
+    [].forEach.call(box.querySelectorAll("[data-cal]"),function(el){el.onclick=function(){calM+=+el.getAttribute("data-cal");show();};});
+    [].forEach.call(box.querySelectorAll("[data-blk]"),function(el){el.onclick=function(){var k=el.getAttribute("data-blk");openBlk[k]=!openBlk[k];show();};});
+  }
+  function vCal(){
+    var now=new Date(),f=new Date(now.getFullYear(),now.getMonth()+calM,1),y=f.getFullYear(),m=f.getMonth();
+    var ns=names(),CL=["#d9772b","#3d8fd6","#4a9a6a"],did={};
+    (D.days||[]).forEach(function(o){if(o.answered>0||o.learned>0){(did[o.date]=did[o.date]||{})[o.name]=1;}});
+    var h='<div class="panel"><div class="calh"><button class="btn sub" data-cal="-1">◀</button><b>'+y+'年'+(m+1)+'月</b><button class="btn sub" data-cal="1"'+(calM>=0?' disabled':'')+'>▶</button></div><div class="lg">';
+    ns.forEach(function(n,i){h+='<span><i style="background:'+CL[i%3]+'"></i>'+esc(n.charAt(0))+' = '+esc(n)+'</span>';});
+    h+='</div><div class="cal">';
+    ["日","月","火","水","木","金","土"].forEach(function(w){h+='<div class="cw">'+w+'</div>';});
+    for(var i=0;i<f.getDay();i++)h+='<div></div>';
+    var dn=new Date(y,m+1,0).getDate();
+    for(var d=1;d<=dn;d++){
+      var key=y+"-"+(m+1<10?"0":"")+(m+1)+"-"+(d<10?"0":"")+d,x=did[key]||{};
+      h+='<div class="cd'+(key===today()?' tdy':'')+'"><span class="n">'+d+'</span><span class="mk">';
+      ns.forEach(function(n,i){if(x[n])h+='<b style="color:'+CL[i%3]+'">'+esc(n.charAt(0))+'</b>';});
+      h+='</span></div>';
+    }
+    return h+'</div><p class="note">学習した日に、その人の頭文字が出ます。</p></div>';
+  }
+  function vBadges(d){
+    if(!d||!d.badges)return '<p class="note">まだ、バッジのデータが届いていません。2人が、新しい版でアプリを開くと届きます。</p>';
+    var got={};d.badges.split(",").forEach(function(t){var i=t.indexOf(":");if(i>0)got[t.slice(0,i)]=t.slice(i+1);});
+    var n=BADGES.filter(function(b){return got[b[0]];}).length;
+    var h='<p class="note">取得 '+n+' / '+BADGES.length+'</p>';
+    BGROUPS.forEach(function(gn,gi){
+      var list=BADGES.filter(function(b){return b[7]===gi;}),c=list.filter(function(b){return got[b[0]];}).length;
+      h+='<details class="bg"'+(gi===0?' open':'')+'><summary>'+esc(gn)+' <span class="cnt">'+c+' / '+list.length+'</span></summary><div class="badges">';
+      list.forEach(function(b){var on=!!got[b[0]];h+='<div class="bd'+(on?' on':'')+'"><span class="ic">'+badgeIcon(b,on)+'</span>'+(on?esc(b[2]):'？？？')+'<div class="rq">'+(on?esc(got[b[0]].slice(5)):esc(b[6]?"ヒミツ":b[4]))+'</div></div>';});
+      h+='</div></details>';
+    });
+    return h;
+  }
+  var SC=["#c9ccd6","#e0a21b","#3d8fd6","#4a9a6a","#d9534f"],SN=["未学習","テスト待ち","学習中","覚えた","苦手"];
+  function vWords(n,d){
+    if(!d||!d.prog||d.prog.length!==WORDS.length)return '<p class="note">まだ、単語のデータが届いていません。2人が、新しい版でアプリを開くと届きます。</p>';
+    var p=d.prog,cnt=[0,0,0,0,0],i;for(i=0;i<p.length;i++)cnt[+p.charAt(i)]++;
+    var h='<div class="lg">';for(i=3;i>=0;i--)h+='<span><i style="background:'+SC[i]+'"></i>'+SN[i]+' '+cnt[i]+'</span>';h+='<span><i style="background:'+SC[4]+'"></i>'+SN[4]+' '+cnt[4]+'</span></div>';
+    for(var s0=0;s0<p.length;s0+=100){
+      var e0=Math.min(p.length,s0+100),c=[0,0,0,0,0];for(i=s0;i<e0;i++)c[+p.charAt(i)]++;
+      var key=n+"|"+s0,bar="";[3,2,4,1,0].forEach(function(k){if(c[k])bar+='<i style="width:'+(c[k]*100/(e0-s0))+'%;background:'+SC[k]+'"></i>';});
+      h+='<div class="wb" data-blk="'+esc(key)+'"><span class="wl">'+(s0+1)+'〜'+e0+'</span><span class="wbar">'+bar+'</span><span class="wn">'+(c[3])+'</span></div>';
+      if(openBlk[key]){h+='<div class="chips">';for(i=s0;i<e0;i++)h+='<span class="wc" style="border-color:'+SC[+p.charAt(i)]+';background:'+SC[+p.charAt(i)]+'33" title="'+esc(WORDS[i].ja)+'">'+esc(WORDS[i].w)+'</span>';h+='</div>';}
+    }
+    var weak=[];for(i=0;i<p.length;i++)if(p.charAt(i)==="4")weak.push(WORDS[i]);
+    h+='<h3 style="font-size:14px;margin:12px 0 4px">苦手な語('+weak.length+')</h3>';
+    h+=weak.length?'<div class="chips">'+weak.map(function(x){return '<span class="wc" style="border-color:'+SC[4]+'">'+esc(x.w)+' <small>'+esc(x.ja)+'</small></span>';}).join("")+'</div>':'<p class="note">いまは、ありません。</p>';
+    return h;
+  }
+  function vWhen(n,d){
+    var days=(D.days||[]).filter(function(o){return o.name===n;}).sort(function(a,b){return a.date<b.date?-1:1;}).slice(-14);
+    var h="";
+    if(days.length){
+      var last=days[days.length-1];
+      h+='<p class="note">最後の記録: '+esc(String(last.updated).replace(/^\d{4}-/,""))+'</p>';
+      var mx=0;days.forEach(function(o){if(o.answered>mx)mx=o.answered;});
+      h+='<div class="rkt">日ごとの学習(問題数・覚えた新しい語)</div><div class="dayc">';
+      days.forEach(function(o){h+='<div class="dc"><span class="dv">'+o.answered+'</span><span class="db"><i style="height:'+Math.max(3,mx?Math.round(o.answered*100/mx):0)+'%"></i></span><span class="dn">'+o.learned+'語</span><span class="dd">'+esc(o.date.slice(5).replace("-","/"))+'</span></div>';});
+      h+='</div>';
+    }else h+='<p class="note">まだ記録がありません。</p>';
+    var hr=d&&d.hrs?d.hrs.split(",").map(Number):null;
+    h+='<div class="rkt" style="margin-top:10px">時間帯(答えた問題の数)</div>';
+    if(hr&&hr.length===24){var m2=Math.max.apply(null,hr)||1;h+='<div class="hrs">';hr.forEach(function(v,i){h+='<div class="hc"><span class="hb"><i style="height:'+(v?Math.max(4,Math.round(v*100/m2)):0)+'%"></i></span><span class="hn">'+(i%3===0?i:"")+'</span></div>';});h+='</div><p class="note">新しい版を使いはじめてからの分です。時は0〜23です。</p>';}
+    else h+='<p class="note">まだ、時間帯のデータが届いていません。</p>';
+    return h;
+  }
+  function go(){document.getElementById("vbody").innerHTML='<p class="note">読み込み中…</p>';
+    fetch(FAMILY_URL+"?key="+encodeURIComponent(VIEWKEY)).then(function(r){return r.json();}).then(function(j){D=j;show();},function(){document.getElementById("vbody").innerHTML='<p class="note">いまは通信できないようです。</p>';});}
+  document.getElementById("vref").onclick=go;tabs();go();
 }
 
 /* ===== 集計 ===== */
@@ -716,7 +815,7 @@ function record(it,ok,fmt){
   var x=it.word,w=x.w,t=today(),xp=0;
   rollDaily();touchStreak();
   S.totalAnswered++;S.daily.answered++;if(ok)S.daily.correct++;
-  (function(){var hr=new Date().getHours();if(hr>=4&&hr<7)S.stats.early=1;if(hr>=22||hr<4)S.stats.night=1;})();
+  (function(){var hr=new Date().getHours();if(hr>=4&&hr<7)S.stats.early=1;if(hr>=22||hr<4)S.stats.night=1;if(!S.stats.hrs||S.stats.hrs.length!==24){S.stats.hrs=[];for(var q=0;q<24;q++)S.stats.hrs.push(0);}S.stats.hrs[hr]++;})();
   run.answered++;run.qi++;
   if(ok){
     run.combo++;if(run.combo>run.maxCombo)run.maxCombo=run.combo;if(run.combo>S.stats.maxCombo)S.stats.maxCombo=run.combo;

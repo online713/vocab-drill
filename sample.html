@@ -177,7 +177,7 @@ var LADDER=[
  [2000,"五条悟"]
 ];
 function tierColor(i,n){var r=i/(n-1);return r<.25?"#a7794b":r<.5?"#8f9aae":r<.75?"#e0a21b":r<.9?"#8e5bd9":"#d6453d";}
-var USEIMG=false,IMGEXT=["png","jpg","webp","gif"];
+var USEIMG=true,IMGEXT=["png","jpg","webp","gif"];
 /* img フォルダに「キャラ名.png」があれば、盾の代わりに表示する(なければ盾のまま) */
 function imgNext(el){
   var i=+el.getAttribute("data-i")+1;

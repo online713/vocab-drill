@@ -61,6 +61,11 @@ button{font:inherit;cursor:pointer;touch-action:manipulation}
 .bd{border:1px solid var(--line);border-radius:12px;padding:8px 4px;text-align:center;font-size:11px;color:var(--muted);opacity:.5;line-height:1.3}
 .bd.on{opacity:1;background:var(--gold-bg);border-color:var(--gold);color:var(--gold);font-weight:700}
 .bd .ic{display:block;line-height:0;margin-bottom:4px}.calh{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}.calh .btn{padding:4px 12px}.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}.cw{text-align:center;font-size:11px;color:var(--muted)}.cd{border:1px solid var(--line);border-radius:6px;min-height:46px;padding:2px 3px;font-size:11px;display:flex;flex-direction:column}.cd .n{color:var(--muted)}.cd.tdy{border-color:var(--accent);border-width:2px}.cd .mk{display:flex;gap:2px;flex-wrap:wrap;font-size:15px;line-height:1.2}
+.bpop{position:fixed;left:0;top:0;right:0;bottom:0;background:rgba(0,0,0,.6);z-index:99;display:flex;align-items:center;justify-content:center;padding:20px}
+.bpc{background:var(--panel);color:var(--ink);border-radius:20px;padding:22px 20px;max-width:340px;width:100%;text-align:center;box-shadow:0 10px 40px rgba(0,0,0,.4);animation:bpin .35s ease-out}
+.bpt{font-size:18px;font-weight:800;color:var(--gold)}.bpi{margin:14px 0 8px;display:flex;justify-content:center}.bpi .pic{width:130px;height:130px;object-fit:cover;border-radius:22px;box-shadow:0 4px 16px rgba(0,0,0,.3)}.bpi svg{width:110px;height:130px}
+.bpn{font-size:20px;font-weight:800}.bpr{font-size:13px;color:var(--muted);margin:4px 0 16px}
+@keyframes bpin{from{transform:scale(.7);opacity:0}to{transform:scale(1);opacity:1}}
 .tabs{display:flex;gap:6px;margin:6px 0 10px}.tabs .btn{flex:1;padding:8px 4px}.tabs .btn.on{background:var(--accent);color:var(--accent-ink)}
 .lg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;margin-bottom:8px}.lg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px}
 .wb{display:grid;grid-template-columns:70px 1fr 34px;gap:8px;align-items:center;padding:5px 0;cursor:pointer;font-size:13px}.wbar{display:flex;height:14px;border-radius:7px;overflow:hidden;background:#c9ccd6}.wbar i{display:block;height:100%}.wn{text-align:right;color:var(--muted);font-size:12px}
@@ -215,8 +220,9 @@ function sg(k){return (S.stats&&S.stats[k])||0;}
 function mockN(){return Math.max(sg('mockN'),S.mocks.length);}
 function mockBest(){var m=sg('mockBest');S.mocks.forEach(function(x){if(x.total)m=Math.max(m,Math.round(x.score*100/x.total));});return m;}
 function mock100N(){var n=sg('mock100'),c=0;S.mocks.forEach(function(x){if(x.total&&x.score===x.total)c++;});return Math.max(n,c);}
+function learnedN(){return WORDS.length-stats().unseen;}
 var BADGES=LADDER.map(function(L,i){
-  return ["m"+L[0],"🎖",L[1],function(){return stats().mastered>=L[0];},"覚えた語 "+L[0],tierColor(i,LADDER.length),false,0];
+  return ["m"+L[0],"🎖",L[1],function(){return learnedN()>=L[0];},"学んだ語 "+L[0],tierColor(i,LADDER.length),false,0];
 }).concat([
  ["first","🎖","エルヴィン・スミス",function(){return S.totalAnswered>=1;},"はじめて答える","#4a9a6a",false,5],
  ["streak3","🎖","ハンジ・ゾエ",function(){return streakNow()>=3;},"3日連続","#3d8fd6",false,1],
@@ -366,7 +372,7 @@ function rankInto(box,key,me,pre){
       h+='</div></div>';
     });
     h+='<p class="note">月曜はじまりの1週間。👑はその項目でリード。</p>';
-    (function(){if(!me)return;var mi=-1;rows.forEach(function(o,i){if(o.name===me)mi=i;});if(mi>=0&&n>1&&lead[mi]>=3&&!S.badges.duel3){S.badges.duel3=today();save();h+='<div class="toast pop">新しいバッジ: 🎖 ミケ・ザカリアス</div>';}})();
+    (function(){if(!me)return;var mi=-1;rows.forEach(function(o,i){if(o.name===me)mi=i;});if(mi>=0&&n>1&&lead[mi]>=3&&!S.badges.duel3){S.badges.duel3=today();save();BADGES.forEach(function(b){if(b[0]==='duel3')badgePop(b);});h+='<div class="toast pop">新しいバッジ: 🎖 ミケ・ザカリアス</div>';}})();
     if(!me&&j.today&&j.today.length){
       h+='<div class="rk"><div class="rkt">きょう(いまの分)</div><div class="vs" style="grid-template-columns:repeat('+j.today.length+',1fr)">';
       j.today.forEach(function(o){var r=o.answered?Math.round(o.correct*100/o.answered):0;h+='<div class="vsb"><div class="vsn">'+esc(o.name)+'</div><div class="vsv">'+o.learned+'<small>語</small></div><div class="note">問題 '+o.answered+' / 正答率 '+r+'%</div></div>';});
@@ -505,10 +511,20 @@ function touchStreak(){
 }
 function checkBadges(){
   BADGES.forEach(function(b){
-    if(!S.badges[b[0]]&&b[3]()){S.badges[b[0]]=today();if(run)run.newBadges.push(b[1]+" "+b[2]);else pending.push(b[1]+" "+b[2]);}
+    if(!S.badges[b[0]]&&b[3]()){S.badges[b[0]]=today();if(run)run.newBadges.push(b[1]+" "+b[2]);else pending.push(b[1]+" "+b[2]);badgePop(b);}
   });
 }
-var pending=[];
+var pending=[],popQ=[];
+/* 新しいバッジが取れたときの、お祝いポップアップ(順番に1個ずつ) */
+var popT=0;
+function badgePop(b){popQ.push(b);if(!document.getElementById("bpop")&&!popT)popT=setTimeout(function(){popT=0;popNext();},0);}
+function popNext(){
+  var b=popQ.shift(),old=document.getElementById("bpop");if(old)old.parentNode.removeChild(old);
+  if(!b)return;
+  var d=document.createElement("div");d.id="bpop";d.className="bpop";
+  d.innerHTML='<div class="bpc"><div class="bpt">🎉 バッジをゲット!</div><div class="bpi">'+badgeIcon(b,true)+'</div><div class="bpn">'+esc(b[2])+'</div><div class="bpr">'+esc(b[4])+'</div><button class="btn" id="bpok">'+(popQ.length?'つぎのバッジ(あと'+popQ.length+')':'OK')+'</button>'+(popQ.length?'<button class="btn sub" id="bpskip" style="margin-top:8px">のこりは、あとで見る</button>':'')+'</div>';
+  document.body.appendChild(d);document.getElementById("bpok").onclick=popNext;var sk=document.getElementById("bpskip");if(sk)sk.onclick=function(){popQ=[];popNext();};
+}
 
 /* ===== 発音 ===== */
 function say(text){try{var u=new SpeechSynthesisUtterance(text);u.lang="en-US";u.rate=.9;speechSynthesis.cancel();speechSynthesis.speak(u);}catch(e){}}
@@ -549,7 +565,7 @@ function home(){
   h+='<div class="bar"><i class="xp" style="width:'+((S.xp-lvStart(lv))/(lvStart(lv+1)-lvStart(lv))*100)+'%"></i></div>';
   h+='<div class="legend"><span>XP '+S.xp+'(次のレベルまで '+(lvStart(lv+1)-S.xp)+')</span>';
   h+='<span>🔥 連続 '+streakNow()+' 日</span><span>おやすみチケット: '+(ticketOk()?'あり':'使用済み')+'</span></div>';
-  (function(){var cur=null,nxt=null;LADDER.forEach(function(L){if(st.mastered>=L[0])cur=L;else if(!nxt)nxt=L;});h+='<p class="note">いまの強さ: <b>'+(cur?esc(cur[1]):'まだ修行前')+'</b>'+(nxt?' / 次の相手: '+esc(nxt[1])+'(あと '+(nxt[0]-st.mastered)+' 語)':' / 最強に到達!')+'</p>';})();
+  (function(){var cur=null,nxt=null;var ln=learnedN();LADDER.forEach(function(L){if(ln>=L[0])cur=L;else if(!nxt)nxt=L;});h+='<p class="note">いまの強さ: <b>'+(cur?esc(cur[1]):'まだ修行前')+'</b>'+(nxt?' / 次の相手: '+esc(nxt[1])+'(あと '+(nxt[0]-ln)+' 語)':' / 最強に到達!')+'</p>';})();
   if(nx)h+='<p class="note">次の称号「'+esc(nx[1])+'」まで あと '+(nx[0]-st.mastered)+' 語覚える</p>';
   h+='</div>';
   h+='<div class="panel"><h2>今日のミッション</h2>';

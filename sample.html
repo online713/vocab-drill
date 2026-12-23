@@ -315,22 +315,24 @@ function famSend(force){
 }
 function famRank(){
   var box=document.getElementById("rank");if(!box||!famOn())return;
+  rankInto(box,S.family.key,S.family.name);
+}
+function rankInto(box,key,me){
   box.innerHTML='<p class="note">ランキングを読み込み中…</p>';
-  fetch(FAMILY_URL+"?key="+encodeURIComponent(S.family.key)).then(function(r){return r.json();}).then(function(j){
+  fetch(FAMILY_URL+"?key="+encodeURIComponent(key)).then(function(r){return r.json();}).then(function(j){
     if(!j||!j.ok){box.innerHTML='<p class="note">ランキングを読み込めませんでした(合言葉がちがうかも)。</p>';return;}
     var rows=j.week||[];
     if(rows.length<1){box.innerHTML='<p class="note">今週の記録は、まだありません。</p>';return;}
     rows.forEach(function(o){o.rate=o.answered?Math.round(o.correct*100/o.answered):0;});
     var defs=[["learned","今週の学習語数","語"],["streak","連続日数","日"],["boss","ボス最高点","点"],["rate","正答率","%"]];
-    var meRow=null;rows.forEach(function(o){if(o.name===S.family.name)meRow=o;});
-    // 自分を左に並べる
-    rows.sort(function(x,y){return (x.name===S.family.name?0:1)-(y.name===S.family.name?0:1);});
+        // 自分を左に並べる
+    rows.sort(function(x,y){return (x.name===me?0:1)-(y.name===me?0:1);});
     var n=rows.length,lead=rows.map(function(){return 0;}),h='';
     defs.forEach(function(d){var mx=0;rows.forEach(function(o){if(o[d[0]]>mx)mx=o[d[0]];});d.mx=mx;
       rows.forEach(function(o,i){if(mx>0&&o[d[0]]===mx&&n>1)lead[i]++;});});
     // 見出し(名前の並び)
     h+='<div class="vs" style="grid-template-columns:repeat('+n+',1fr)">';
-    rows.forEach(function(o,i){h+='<div class="vsc'+(o.name===S.family.name?' me':'')+'"><div class="vsn">'+esc(o.name)+'</div><div class="vsw">'+lead[i]+'<small>/'+defs.length+' 項目リード</small></div></div>';});
+    rows.forEach(function(o,i){h+='<div class="vsc'+(o.name===me?' me':'')+'"><div class="vsn">'+esc(o.name)+'</div><div class="vsw">'+lead[i]+'<small>/'+defs.length+' 項目リード</small></div></div>';});
     h+='</div>';
     // 項目ごと:バーで比べる
     defs.forEach(function(d){
@@ -342,9 +344,22 @@ function famRank(){
       h+='</div></div>';
     });
     h+='<p class="note">月曜はじまりの1週間。👑はその項目でリード。</p>';
-    (function(){var mi=-1;rows.forEach(function(o,i){if(o.name===S.family.name)mi=i;});if(mi>=0&&n>1&&lead[mi]>=3&&!S.badges.duel3){S.badges.duel3=today();save();h+='<div class="toast pop">新しいバッジ: 🎖 ミケ・ザカリアス</div>';}})();
+    (function(){if(!me)return;var mi=-1;rows.forEach(function(o,i){if(o.name===me)mi=i;});if(mi>=0&&n>1&&lead[mi]>=3&&!S.badges.duel3){S.badges.duel3=today();save();h+='<div class="toast pop">新しいバッジ: 🎖 ミケ・ザカリアス</div>';}})();
+    if(!me&&j.today&&j.today.length){
+      h+='<div class="rk"><div class="rkt">きょう(いまの分)</div><div class="vs" style="grid-template-columns:repeat('+j.today.length+',1fr)">';
+      j.today.forEach(function(o){var r=o.answered?Math.round(o.correct*100/o.answered):0;h+='<div class="vsb"><div class="vsn">'+esc(o.name)+'</div><div class="vsv">'+o.learned+'<small>語</small></div><div class="note">問題 '+o.answered+' / 正答率 '+r+'%</div></div>';});
+      h+='</div></div>';
+    }
     box.innerHTML=h;
   },function(){box.innerHTML='<p class="note">いまは通信できないようです。</p>';});
+}
+var VIEWKEY="";
+function viewMode(){
+  document.title="見守りビュー";
+  var h='<div class="top"><h1>見守りビュー</h1></div><div class="panel"><h2>姉妹ランキング</h2><div id="vrank"></div><p class="note">見るだけの画面です。成績は送られず、2人の画面にも出ません。</p><div class="row"><button class="btn sub" id="vref">更新</button></div></div>';
+  app.innerHTML=h;
+  function go(){rankInto(document.getElementById("vrank"),VIEWKEY,"");}
+  document.getElementById("vref").onclick=go;go();
 }
 
 /* ===== 集計 ===== */
@@ -810,7 +825,7 @@ function backup(){
   };
 }
 
-load();rollDaily();home();
+if(VIEWKEY){viewMode();}else{load();rollDaily();home();}
 </script>
 </body>
 </html>

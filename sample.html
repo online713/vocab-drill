@@ -155,7 +155,7 @@ var BYW={};WORDS.forEach(function(x){BYW[x.w]=x;});
 var KEY="eiken-pre1-sample-v1",OLDKEY="eiken-pre1-sample-old";
 var INTERVALS=[0,1,3,7,14,30];
 var RANKS=[[0,"はじめの一歩"],[30,"英検ビギナー"],[100,"語彙トレーナー"],[200,"文脈マスター"],[350,"準1級ルーキー"],[500,"準1級チャレンジャー"],[700,"準1級エキスパート"],[900,"準1級ヒーロー"]];
-var BASEXP={A:10,B:12,C:15,D:20,E:15};
+var BASEXP={A:10,B:12,C:15,D:20,E:15,F:8};
 var LV={0:["A","B","E"],1:["A","B"],2:["B","C"],3:["C","D"],4:["D","E","B"],5:["C","D","E"]};
 /* 覚えた語数のはしご:弱いキャラから、強いキャラへ(名前だけ。画像は使わない。並びは直しやすいよう1行ずつ) */
 var LADDER=[
@@ -553,8 +553,20 @@ function popNext(){
 function say(text,tap){try{if(tap){S.daily.tap=(S.daily.tap||0)+1;save();}var u=new SpeechSynthesisUtterance(text),t0=Date.now();u.lang="en-US";u.rate=.9;u.onend=function(){if(Date.now()-t0>400){S.daily.heard=(S.daily.heard||0)+1;save();}};speechSynthesis.cancel();speechSynthesis.speak(u);}catch(e){}}
 
 /* ===== 出題 ===== */
+var curConf=null;
+function lev(a,b){var m=a.length,n=b.length,d=[],i,j;for(i=0;i<=m;i++){d[i]=[i];}for(j=1;j<=n;j++)d[0][j]=j;for(i=1;i<=m;i++)for(j=1;j<=n;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return d[m][n];}
+/* 形や意味がまぎらわしい語(1語だけの見出し語どうし) */
+function confusers(x){
+  if(/\s/.test(x.w)||x.w.length<4)return [];
+  return WORDS.filter(function(y){
+    if(y.w===x.w||/\s/.test(y.w)||y.ja===x.ja)return false;
+    if(Math.abs(y.w.length-x.w.length)>2||y.w.charAt(0)!==x.w.charAt(0))return false;
+    return lev(x.w,y.w)<=2||(x.w.length>=6&&y.w.length>=6&&x.w.slice(0,5)===y.w.slice(0,5));
+  });
+}
 function makeOpts(x){
-  var same=shuffle(WORDS.filter(function(y){return y.w!==x.w&&posKey(y)===posKey(x)&&y.ja!==x.ja;})).slice(0,3);
+  var same=shuffle(WORDS.filter(function(y){return y.w!==x.w&&posKey(y)===posKey(x)&&y.ja!==x.ja&&y!==curConf;})).slice(0,curConf?2:3);
+  if(curConf)same.push(curConf);
   if(same.length<3){same=same.concat(shuffle(WORDS.filter(function(y){return y.w!==x.w&&y.ja!==x.ja&&same.indexOf(y)<0;})).slice(0,3-same.length));}
   var opts=shuffle(same.concat([x]));
   return {opts:opts,answer:opts.indexOf(x)};
@@ -599,6 +611,8 @@ function home(){
   if(canLearn===0&&st.unseen>0&&q.total<300)h+='<button class="btn alt" id="more">＋もっと覚える(今日は'+q.total+'語 → '+Math.min(300,q.total+20)+'語まで)</button>';
   h+='<p class="note">「覚える」は、新しい語のカードを見るだけです。1日の上限は300語です。テストは、覚えたあと、好きなタイミングで「テスト」を押してください。'+(st.pending?'いま、テスト待ちが '+st.pending+' 語あります。':'')+'</p>';
   h+='<div class="row"><button class="btn alt" id="boss" style="flex:1"'+(bossReady?'':' disabled')+'>⚔ ボスステージ</button><button class="btn alt" id="mock" style="flex:1"'+(Object.keys(S.cards).length>=10?'':' disabled')+'>📝 模擬テスト</button></div>';
+  (function(){var nm=missedToday().length,ns=Object.keys(S.cards).length>=5,nc=ns?confPool().length:0;
+    h+='<div class="panel"><h2>定着の練習</h2><div class="row"><button class="btn alt" id="bed" style="flex:1"'+(nm?'':' disabled')+'>🌙 今日のまちがい復習('+nm+'語)</button></div><div class="row" style="margin-top:8px"><button class="btn alt" id="speak" style="flex:1"'+(ns?'':' disabled')+'>🗣 声に出す練習</button><button class="btn alt" id="conf" style="flex:1"'+(nc>=3?'':' disabled')+'>🧩 まぎらわしい語くらべ</button></div><p class="note" style="margin:8px 0 0">寝る前の30秒や、すきま時間に。ここでの答えは、復習の間隔(SRS)には影響しません。</p></div>';})();
   if(!bossReady&&!S.daily.boss)h+='<p class="note">ボスは、今日学んだ語が4語以上たまると挑戦できます。模擬テストは10語以上学ぶと使えます。</p>';
   if(S.mocks.length){var lm=S.mocks[S.mocks.length-1];h+='<p class="note">前回の模擬テスト: '+lm.score+' / '+lm.total+'('+lm.d.slice(5).replace("-","月")+'日)</p>';}
   h+='<div class="stats"><div class="stat"><b>'+st.mastered+'</b><span>覚えた</span></div><div class="stat"><b>'+st.learning+'</b><span>学習中</span></div><div class="stat"><b>'+st.unseen+'</b><span>未学習</span></div></div>';
@@ -624,7 +638,7 @@ function home(){
   app.innerHTML=h;
   document.getElementById("learn").onclick=startLearn;var mb=document.getElementById("more");if(mb)mb.onclick=function(){S.daily.extra=Math.min(300-q.perDay,(S.daily.extra||0)+20);save();startLearn();};document.getElementById("test").onclick=startTest;
   document.getElementById("boss").onclick=startBoss;
-  document.getElementById("mock").onclick=startMock;
+  document.getElementById("mock").onclick=startMock;document.getElementById("bed").onclick=startBed;document.getElementById("speak").onclick=startSpeak;document.getElementById("conf").onclick=startConf;
   document.getElementById("goList").onclick=list;
   document.getElementById("goBackup").onclick=backup;
   document.getElementById("exam").onchange=function(e){S.settings.exam=e.target.value;save();home();};
@@ -653,6 +667,29 @@ function startTest(){
   stats().pendList.forEach(function(x){arr.push({kind:"q",word:x,fresh:false,seen:true});});
   if(!arr.length)return;
   newRun("main",shuffle(arr));
+}
+/* 復習系: SRSは動かさず、定着の練習だけ(fmt指定可) */
+function startReview(words,fmt,conf){
+  if(!words.length)return;
+  newRun("review",shuffle(words).slice(0,12).map(function(x){var it={kind:"q",word:x,noSrs:true};if(fmt)it.fmt=fmt;if(conf)it.conf=conf(x);return it;}));
+}
+function missedToday(){rollDaily();return (S.daily.missed||[]).map(function(w){return BYW[w];}).filter(Boolean);}
+function startBed(){startReview(missedToday());}
+function startSpeak(){
+  var ws=WORDS.filter(function(x){var c=S.cards[x.w];return c&&c.box>=1&&x.s&&x.s[0]&&x.s[0].j;});
+  ws.sort(function(a,b){return (S.cards[b.w].wrong||0)-(S.cards[a.w].wrong||0)||Math.random()-.5;});
+  startReview(ws.slice(0,10),"F");
+}
+function confPool(){
+  var out=[];
+  WORDS.forEach(function(x){var c=S.cards[x.w];if(!c||out.length>=40)return;if(c.wrong>=1||c.box<=2){var cf=confusers(x);if(cf.length)out.push({x:x,cf:cf});}});
+  return out;
+}
+function startConf(){
+  var pool=shuffle(confPool()).slice(0,10);
+  if(pool.length<3)return;
+  var map={};pool.forEach(function(o){map[o.x.w]=o.cf[Math.floor(Math.random()*o.cf.length)];});
+  startReview(pool.map(function(o){return o.x;}),"A",function(x){return map[x.w];});
 }
 function startBoss(){
   rollDaily();
@@ -740,7 +777,8 @@ function question(it){
   if((it.fresh||it.seen)&&!it.fmt&&x.s[0].e===x.s[1].e)fmt="B";
   run.lastFmt=fmt;
   var answered=false;
-  var parts={A:fmtA,B:fmtB,C:fmtC,D:fmtD,E:fmtE}[fmt](x,se,box,function(ok,gave,extra,picked){
+  curConf=it.conf||null;
+  var parts={A:fmtA,B:fmtB,C:fmtC,D:fmtD,E:fmtE,F:fmtF}[fmt](x,se,box,function(ok,gave,extra,picked){
     if(answered)return;answered=true;document.onkeydown=null;
     var gain=record(it,ok&&!gave,fmt);
     var f=document.getElementById("fb");
@@ -757,6 +795,7 @@ function question(it){
     try{nb.scrollIntoView({block:"nearest",behavior:"smooth"});}catch(e){}
     say(se.t);
   });
+  curConf=null;
   app.innerHTML=header()+parts.html+'<div id="fb"></div>';
   document.getElementById("quit").onclick=quit;
   parts.after();
@@ -824,6 +863,17 @@ function fmtD(x,se,box,done){
     setTimeout(function(){try{inp.focus();}catch(e){}},50);
   }};
 }
+function fmtF(x,se,box,done){
+  var h='<div class="panel stack"><div class="note">🗣 声に出して言ってみよう(口に出してから、答えを見る)</div><div class="big-ja" style="font-size:20px">'+esc(se.j||x.ja)+'</div><div class="row"><span class="tag g">'+esc(x.ja)+'</span></div><div id="ans"></div><button class="btn" id="reveal">答えを見る</button></div>';
+  return {html:h,after:function(){
+    document.getElementById("reveal").onclick=function(){
+      var a=document.getElementById("ans");a.innerHTML='<div class="sent" style="font-size:19px">'+markHtml(se.e)+'</div><div class="row" style="margin-top:8px"><button class="btn alt" id="said" style="flex:1">言えた</button><button class="btn sub" id="nosay" style="flex:1">言えなかった</button></div>';
+      this.style.display="none";say(se.t,true);
+      document.getElementById("said").onclick=function(){done(true,false,x.w);};
+      document.getElementById("nosay").onclick=function(){done(false,false,x.w);};
+    };
+  }};
+}
 function fmtE(x,se,box,done){
   var toks=se.t.split(" "),order=shuffle(toks.map(function(t,i){return i;}));
   if(toks.length>1){var tries=0;while(order.join()===toks.map(function(t,i){return i;}).join()&&tries++<5)order=shuffle(order);}
@@ -868,7 +918,7 @@ function record(it,ok,fmt){
     if(it.seen&&S.seen)delete S.seen[w];
     if(S.daily.words.indexOf(w)<0)S.daily.words.push(w);
     if(ok)run.right++;
-    else{run.missed.push(x);run.total++;run.queue.splice(Math.min(run.i+5,run.queue.length),0,{kind:"q",word:x,fresh:false,retry:true,noSrs:true});}
+    else{if(!S.daily.missed)S.daily.missed=[];if(S.daily.missed.indexOf(w)<0)S.daily.missed.push(w);run.missed.push(x);run.total++;run.queue.splice(Math.min(run.i+5,run.queue.length),0,{kind:"q",word:x,fresh:false,retry:true,noSrs:true});}
   }else{
     if(it.boss||it.noSrs&&run.mode!=="main"){if(ok)run.right++;else if(run.missed.indexOf(x)<0)run.missed.push(x);}
   }
@@ -925,10 +975,11 @@ function finish(){
     h+='</tbody></table></div></div>';
   }else h+='<div class="panel"><p style="margin:0">全問正解でした!</p></div>';
   var bossReady=!S.daily.boss&&S.daily.words.length>=4;
+  if(r.missed.length&&r.mode!=="review")h+='<button class="btn alt" id="again">🔁 まちがえた語を、もう一度('+r.missed.length+'語)</button>';
   if(r.mode==="main"&&bossReady)h+='<button class="btn alt" id="boss">⚔ ボスステージに挑戦(10問)</button>';
   h+='<button class="btn" id="back">ホームに戻る</button>';
   app.innerHTML=h;
-  var b=document.getElementById("boss");if(b)b.onclick=startBoss;
+  var b=document.getElementById("boss");if(b)b.onclick=startBoss;var ag=document.getElementById("again");if(ag){var mw=r.missed.slice();ag.onclick=function(){startReview(mw);};}
   document.getElementById("back").onclick=home;
 }
 

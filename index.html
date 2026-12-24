@@ -551,7 +551,7 @@ function checkBadges(){
 var pending=[],popQ=[];
 /* 新しいバッジが取れたときの、お祝いポップアップ(順番に1個ずつ) */
 var popT=0;
-function badgePop(b){popQ.push(b);if(!document.getElementById("bpop")&&!popT)popT=setTimeout(function(){popT=0;popNext();},0);}
+function badgePop(b){if(S.settings.popOff)return;popQ.push(b);if(!document.getElementById("bpop")&&!popT)popT=setTimeout(function(){popT=0;popNext();},0);}
 function popNext(){
   var b=popQ.shift(),old=document.getElementById("bpop");if(old)old.parentNode.removeChild(old);
   if(!b)return;
@@ -631,7 +631,7 @@ function home(){
   })();
   h+='<div class="panel"><h2>ペース設定</h2><div class="grid2"><label for="exam">試験日</label><input type="date" id="exam" value="'+esc(S.settings.exam)+'"><label for="perDay">新しい語/日</label><select id="perDay">';
   ["auto","10","15","20","30","40","50","60","80","100","150","200","300"].forEach(function(v){h+='<option value="'+v+'"'+(S.settings.perDay===v?' selected':'')+'>'+(v==="auto"?"自動":v+"語")+'</option>';});
-  h+='</select></div><p class="note" style="margin-top:8px">'+(daysLeft!==null?(daysLeft>=0?'試験まで あと '+daysLeft+' 日。':'試験日が過ぎています。')+'今日の新しい語は 1日 '+q.perDay+' 語のペースです。':'試験日を入れると、残りの日数から1日の語数を自動で決めます。現在は1日 '+q.perDay+' 語です。')+'</p></div>';
+  h+='</select></div><p class="note" style="margin-top:8px">'+(daysLeft!==null?(daysLeft>=0?'試験まで あと '+daysLeft+' 日。':'試験日が過ぎています。')+'今日の新しい語は 1日 '+q.perDay+' 語のペースです。':'試験日を入れると、残りの日数から1日の語数を自動で決めます。現在は1日 '+q.perDay+' 語です。')+'</p><label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" id="popOn"'+(S.settings.popOff?'':' checked')+'> バッジを取ったとき、お祝いの画面を出す</label></div>';
   if(st.weak.length){h+='<div class="panel"><h2>苦手な語(2回以上まちがえた語)</h2><div class="row">';st.weak.slice(0,20).forEach(function(x){h+='<span class="tag w eng">'+esc(x.w)+'</span>';});h+='</div></div>';}
   h+='<div class="row"><button class="btn sub" id="goBackup">進捗のバックアップ</button></div>';
   h+='<p class="note">進捗はこの端末のこのブラウザに保存されます。ホーム画面のアイコンから開く場合と、Safariで開く場合では保存場所が別になるので、どちらか一方だけを使い続けてください。</p>';
@@ -645,6 +645,7 @@ function home(){
   document.getElementById("famRefresh").onclick=function(){famSend(true);setTimeout(famRank,1200);};
   document.getElementById("famEdit").onclick=function(){famSetup(true);};
   document.getElementById("exam").onchange=function(e){S.settings.exam=e.target.value;save();home();};
+  document.getElementById("popOn").onchange=function(e){S.settings.popOff=!e.target.checked;if(S.settings.popOff){popQ=[];var bp=document.getElementById("bpop");if(bp)bp.remove();}save();};
   document.getElementById("perDay").onchange=function(e){S.settings.perDay=e.target.value;save();home();};
 }
 

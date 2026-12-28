@@ -254,10 +254,10 @@ var BADGES=LADDER.map(function(L,i){
  ["early","🎖","ビーム",function(){return sg('early')>0;},"朝7時前に学習","#7a5bd9",false,6],
  ["night","🎖","レゼ",function(){return sg('night')>0;},"夜10時以降に学習","#7a5bd9",false,6],
  ["duel3","🎖","ミケ・ザカリアス",function(){return false;},"姉妹ランキングで週に3項目以上リード","#7a5bd9",false,6],
- ["hid_both","🎖","カイト",function(){return sg('early')>0&&sg('night')>0;},"朝(4〜7時)と夜(22〜4時)の両方に学習","#444b5c",false,7],
- ["hid_half","🎖","ジン・フリークス",function(){return Object.keys(S.badges).length>=Math.floor(BADGES.length/2);},"バッジを半分あつめる","#444b5c",false,7],
- ["hid_mock","🎖","羂索",function(){return mock100N()>=2;},"模擬テスト100%を2回","#444b5c",false,7],
- ["hid_ans5000","🎖","ヒストリア・レイス",function(){return S.totalAnswered>=5000;},"累計5000問に答える","#444b5c",false,7]
+ ["hid_both","🎖","カイト",function(){return sg('early')>0&&sg('night')>0;},"朝(4〜7時)と夜(22〜4時)の両方に学習","#444b5c",true,7],
+ ["hid_half","🎖","ジン・フリークス",function(){return Object.keys(S.badges).length>=Math.floor(BADGES.length/2);},"バッジを半分あつめる","#444b5c",true,7],
+ ["hid_mock","🎖","羂索",function(){return mock100N()>=2;},"模擬テスト100%を2回","#444b5c",true,7],
+ ["hid_ans5000","🎖","ヒストリア・レイス",function(){return S.totalAnswered>=5000;},"累計5000問に答える","#444b5c",true,7]
 ]);
 
 /* ===== ユーティリティ ===== */

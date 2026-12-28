@@ -72,7 +72,7 @@ button{font:inherit;cursor:pointer;touch-action:manipulation}
 .dayc{display:flex;gap:3px;align-items:flex-end;overflow-x:auto;padding:4px 0}.dc{display:flex;flex-direction:column;align-items:center;min-width:34px;font-size:11px}.db{display:flex;align-items:flex-end;height:70px;width:18px;background:#e3e3ea;border-radius:5px;overflow:hidden}.db i{display:block;width:100%;background:#7c8cf0}.dv{color:var(--muted)}.dn{font-weight:700}.dd{color:var(--muted)}
 .hrs{display:flex;gap:2px;align-items:flex-end}.hc{flex:1;display:flex;flex-direction:column;align-items:center}.hb{display:flex;align-items:flex-end;height:60px;width:100%;background:#e3e3ea;border-radius:3px;overflow:hidden}.hb i{display:block;width:100%;background:#4a9a6a}.hn{font-size:10px;color:var(--muted);height:12px}
 .bg{border-top:1px solid var(--line);padding:8px 0}.bg summary{cursor:pointer;font-weight:700;padding:6px 0}.bg .cnt{font-weight:400;color:var(--muted);font-size:12px;margin-left:6px}.bg .badges{margin-top:8px}
-.bd .pic{width:52px;height:52px;object-fit:cover;border-radius:12px;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.25)}.bd .rq{font-size:10px;font-weight:400;opacity:.8;margin-top:2px}
+.bd .pic{width:52px;height:52px;object-fit:cover;border-radius:12px;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.25)}.bd .rq{font-size:10px;font-weight:400;opacity:.8;margin-top:2px}.bd .rq.dt{opacity:.6;margin-top:0}
 label{font-size:14px;color:var(--muted)}
 input[type=date],select,input[type=text],textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;max-width:100%}
 textarea{width:100%;min-height:110px;font-family:ui-monospace,Menlo,monospace;font-size:13px}
@@ -458,7 +458,7 @@ function viewMode(){
     BGROUPS.forEach(function(gn,gi){
       var list=BADGES.filter(function(b){return b[7]===gi;}),c=list.filter(function(b){return got[b[0]];}).length;
       h+='<details class="bg"'+(gi===0?' open':'')+'><summary>'+esc(gn)+' <span class="cnt">'+c+' / '+list.length+'</span></summary><div class="badges">';
-      list.forEach(function(b){var on=!!got[b[0]];h+='<div class="bd'+(on?' on':'')+'"><span class="ic">'+badgeIcon(b,on)+'</span>'+(on?esc(b[2]):'？？？')+'<div class="rq">'+(on?esc(got[b[0]].slice(5)):esc(b[6]?"ヒミツ":b[4]))+'</div></div>';});
+      list.forEach(function(b){var on=!!got[b[0]];h+='<div class="bd'+(on?' on':'')+'"><span class="ic">'+badgeIcon(b,on)+'</span>'+(on?esc(b[2]):'？？？')+'<div class="rq">'+((on||!b[6])?esc(b[4]):"ヒミツ")+'</div>'+(on&&got[b[0]]?'<div class="rq dt">'+esc(String(got[b[0]]).slice(5).replace("-","/"))+'</div>':'')+'</div>';});
       h+='</div></details>';
     });
     return h;
@@ -623,7 +623,7 @@ function home(){
     BGROUPS.forEach(function(gn,gi){
       var list=BADGES.filter(function(b){return b[7]===gi;}),n=list.filter(function(b){return !!S.badges[b[0]];}).length;
       h+='<details class="bg"'+(gi===0?' open':'')+'><summary>'+esc(gn)+' <span class="cnt">'+n+' / '+list.length+'</span></summary><div class="badges">';
-      list.forEach(function(b){var on=!!S.badges[b[0]];h+='<div class="bd'+(on?' on':'')+'"><span class="ic">'+badgeIcon(b,on)+'</span>'+((on||!b[6])?(on?esc(b[2]):'？？？'):'？？？')+'<div class="rq">'+esc(b[4])+'</div></div>';});
+      list.forEach(function(b){var on=!!S.badges[b[0]];h+='<div class="bd'+(on?' on':'')+'"><span class="ic">'+badgeIcon(b,on)+'</span>'+((on||!b[6])?(on?esc(b[2]):'？？？'):'？？？')+'<div class="rq">'+((on||!b[6])?esc(b[4]):"ヒミツ")+'</div>'+(on&&S.badges[b[0]]?'<div class="rq dt">'+esc(String(S.badges[b[0]]).slice(5).replace("-","/"))+'</div>':'')+'</div>';});
       h+='</div></details>';
     });
     h+='</div>';
